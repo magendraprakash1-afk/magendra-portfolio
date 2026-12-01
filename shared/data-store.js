@@ -26,6 +26,7 @@ function getDefaultData() {
       bio: '',
       location: '',
       email: '',
+      googleEmail: '',
       phone: '',
       education: '',
       status: '',
@@ -379,13 +380,19 @@ function getMessages() {
 
 function addMessage(msg) {
   const messages = getMessages();
-  messages.unshift({
+  const entry = {
     id: Date.now(),
     ...msg,
     date: new Date().toISOString(),
     read: false
-  });
-  localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages));
+  };
+  messages.unshift(entry);
+  try {
+    localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages));
+  } catch (e) {
+    console.warn('addMessage localStorage warning:', e);
+  }
+  _broadcastLiveSync('new-message', { message: entry });
   return messages;
 }
 

@@ -34,6 +34,38 @@
         // Session refreshed, stay logged in
       }
     });
+
+    // Real-time incoming message listeners (cross-tab + background cloud poll)
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ch = new BroadcastChannel('portfolio_live_sync');
+        ch.addEventListener('message', (e) => {
+          if (e.data && e.data.type === 'new-message') {
+            updateMsgCount(true);
+            if (currentPage === 'messages') {
+              renderPage('messages');
+            }
+          }
+        });
+      }
+    } catch (e) {}
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'portfolio_messages') {
+        updateMsgCount(true);
+        if (currentPage === 'messages') {
+          renderPage('messages');
+        }
+      }
+    });
+
+    setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      const dash = document.getElementById('dashboard');
+      if (dash && dash.style.display !== 'none') {
+        updateMsgCount(true);
+      }
+    }, 6000);
   }
 
   /* ── Auth ──────────────────────────────────────────────────── */
@@ -375,21 +407,76 @@
     return promise;
   }
 
-  async function updateMsgCount() {
-    let msgs = store.getMessages();
-    // Try to get count from Supabase
+  let _lastUnreadMsgCount = null;
+  async function updateMsgCount(notifyIfIncreased = false) {
+    let localMsgs = store.getMessages();
+    let msgs = [...localMsgs];
+    // Fetch from Supabase and merge count
     if (window.SupabaseData) {
       try {
-        const sbMsgs = await window.SupabaseData.fetchMessagesFromDB(draft._profileId);
-        if (sbMsgs && sbMsgs.length > 0) {
-          msgs = sbMsgs;
+        const sbMsgs = await window.SupabaseData.fetchMessagesFromDB(draft && draft._profileId);
+        if (Array.isArray(sbMsgs) && sbMsgs.length > 0) {
+          const map = new Map();
+          localMsgs.forEach(m => map.set(String(m.id || m.date), m));
+          sbMsgs.forEach(m => map.set(String(m.id || m.date), m));
+          msgs = Array.from(map.values());
         }
       } catch(e) { /* fall through to localStorage */ }
     }
     const unread = msgs.filter(m => !m.read).length;
-    document.getElementById('msgCount').textContent = unread;
-    document.getElementById('msgCount').style.display = unread > 0 ? 'inline' : 'none';
+    if (notifyIfIncreased && _lastUnreadMsgCount !== null && unread > _lastUnreadMsgCount) {
+      showToast('New portfolio message received! 📬', 'info');
+      if (currentPage === 'messages') {
+        renderPage('messages');
+      }
+    }
+    _lastUnreadMsgCount = unread;
+    const badge = document.getElementById('msgCount');
+    if (badge) {
+      badge.textContent = unread;
+      badge.style.display = unread > 0 ? 'inline' : 'none';
+    }
   }
+
+  window._testEmailDelivery = async (emailOverride) => {
+    const target = (emailOverride || (draft && draft.profile && (draft.profile.googleEmail || draft.profile.email)) || '').trim();
+    if (!target) {
+      showToast('Enter a Gmail / Email address first, then test delivery.', 'warning');
+      return;
+    }
+    if (window.location.protocol === 'file:') {
+      showToast('Email relay test must be run from an http/https hosted URL (not file://).', 'warning');
+      return;
+    }
+    showToast(`Sending test / activation ping to ${target}...`, 'info');
+    try {
+      const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(target)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          name: 'Portfolio Studio Verification',
+          email: target,
+          _subject: '[Portfolio] Email Delivery Test & Activation Check',
+          message: 'This is a real-time email delivery test from your Portfolio Admin Studio.',
+          _captcha: 'false',
+          _template: 'table'
+        })
+      });
+      const resJson = await response.json().catch(() => ({}));
+      if (response.ok && (resJson.success === 'true' || resJson.success === true)) {
+        showToast(`Email sent to ${target}! Check your Gmail / Mail app (and Spam if first test). ✉️`, 'success');
+      } else {
+        const msg = resJson.message || `HTTP ${response.status}`;
+        if (/activat/i.test(msg)) {
+          showToast(`Activation email sent to ${target} — open your Mail app (check Spam too) and click "Activate Form"!`, 'warning');
+        } else {
+          showToast(`Email relay notice for ${target}: ${msg}`, 'warning');
+        }
+      }
+    } catch (err) {
+      showToast('Network/CORS blocked test email request: ' + (err.message || 'Unknown error'), 'error');
+    }
+  };
 
   /* ── Page Router ───────────────────────────────────────────── */
   function renderPage(page) {
@@ -493,11 +580,16 @@
         <div class="form-group"><label>Hero Display Title</label><input id="pTitle" value="${esc(p.title)}" placeholder="e.g. Product Designer"></div></div>
         <div class="form-row"><div class="form-group"><label>Hero Lead Quote (Right Column)</label><input id="pHeroTagline" value="${esc(p.heroTagline||'')}" placeholder="Optional headline quote"></div>
         <div class="form-group"><label>Primary CTA Button Label</label><input id="pCtaLabel" value="${esc(p.ctaLabel||'Get in touch')}" placeholder="e.g. Get in touch"></div></div>
-        <div class="form-group"><label>Hero Subtext (Right Column)</label><textarea id="pHeroSubtext" rows="2">${esc(p.heroSubtext||'From architecture to AI agents, I build intelligent products that connect and scale.')}</textarea></div>
+        <div class="form-group"><label>Hero Subtext (Right Column)</label><textarea id="pHeroSubtext" rows="2" placeholder="Optional supporting introduction">${esc(p.heroSubtext||'')}</textarea></div>
         <div class="form-row"><div class="form-group"><label>Company</label><input id="pCompany" value="${esc(p.company)}"></div>
         <div class="form-group"><label>Company Role</label><input id="pRole" value="${esc(p.companyRole)}"></div></div>
-        <div class="form-row"><div class="form-group"><label>Display Email</label><input id="pEmail" value="${esc(p.email)}"></div>
-        <div class="form-group"><label>Google / Gmail Address (for Contact Form Delivery)</label><input id="pGoogleEmail" value="${esc(p.googleEmail||p.email||'')}" placeholder="your.google.email@gmail.com"></div></div>
+        <div class="form-row"><div class="form-group"><label>Display Email</label><input id="pEmail" value="${esc(p.email)}" placeholder="Public display email"></div>
+        <div class="form-group"><label>Google / Gmail Address (for Contact Form Delivery)</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="pGoogleEmail" value="${esc(p.googleEmail||p.email||'')}" placeholder="your.google.email@gmail.com" style="flex:1;">
+            <button type="button" class="btn btn-secondary btn-sm" id="profileTestEmailBtn" title="Test & activate real-time email delivery"><i data-lucide="send" style="width:13px;height:13px;"></i> Test Email</button>
+          </div>
+        </div></div>
         <div class="form-row"><div class="form-group"><label>Phone</label><input id="pPhone" value="${esc(p.phone)}"></div>
         <div class="form-group"><label>Location</label><input id="pLocation" value="${esc(p.location)}"></div></div>
         <div class="form-group"><label>Education</label><input id="pEdu" value="${esc(p.education)}"></div>
@@ -583,6 +675,13 @@
       }
     }
     
+    const testEmailBtn = el.querySelector('#profileTestEmailBtn');
+    if (testEmailBtn) {
+      testEmailBtn.addEventListener('click', () => {
+        window._testEmailDelivery(v('pGoogleEmail') || v('pEmail'));
+      });
+    }
+
     window._saveProfile = () => {
       draft.profile.name = v('pName');
       draft.profile.brandName = v('pBrandName');
@@ -1364,7 +1463,6 @@
       </div>`;
 
     if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') lucide.createIcons();
-
     window._clearResume = () => {
       if (!confirm('Revert to the dynamic HTML portfolio resume?')) return;
       draft.profile.resumeUrl = '';
@@ -1428,7 +1526,37 @@
       }
     }
     
+    const configuredDeliveryEmail = (draft.profile && (draft.profile.googleEmail || draft.profile.email) || '').trim();
+    const authUser = store.getUser ? await store.getUser().catch(() => null) : null;
+    const authEmail = (authUser && authUser.email) || '';
+
     el.innerHTML = `
+      <div class="glass-card editor-section" style="margin-bottom:16px;padding:16px 20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:0.85rem;font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:8px;">
+              <i data-lucide="mail" style="width:16px;height:16px;color:var(--accent-primary);"></i>
+              Email App Delivery (Gmail / Mail)
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">
+              ${configuredDeliveryEmail
+                ? `Forwarding contact messages to <strong style="color:var(--text-primary);">${esc(configuredDeliveryEmail)}</strong> (requires 1-time FormSubmit "Activate Form" click in Inbox/Spam).`
+                : 'No delivery email set yet — messages only save to Admin Inbox until you set your email.'}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${!configuredDeliveryEmail && authEmail ? `
+              <button class="btn btn-primary btn-sm" id="msgUseAuthEmailBtn"><i data-lucide="check" class="btn-icon"></i> Use ${esc(authEmail)}</button>
+            ` : ''}
+            ${configuredDeliveryEmail ? `
+              <button class="btn btn-secondary btn-sm" onclick="window._testEmailDelivery()"><i data-lucide="send" class="btn-icon"></i> Test / Activate Email</button>
+            ` : `
+              <button class="btn btn-secondary btn-sm" onclick="document.querySelector('[data-page=profile]').click()"><i data-lucide="settings" class="btn-icon"></i> Set Email in Profile</button>
+            `}
+          </div>
+        </div>
+      </div>
+
       <div class="glass-card editor-section">
         <div class="editor-section-title"><i data-lucide="inbox"></i> Messages Inbox (${msgs.length})</div>
         <div class="messages-list">
@@ -1452,6 +1580,16 @@
       </div>`;
 
     if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') lucide.createIcons();
+
+    const useAuthEmailBtn = el.querySelector('#msgUseAuthEmailBtn');
+    if (useAuthEmailBtn && authEmail) {
+      useAuthEmailBtn.addEventListener('click', async () => {
+        draft.profile.googleEmail = authEmail;
+        if (!draft.profile.email) draft.profile.email = authEmail;
+        await saveDraft({ toastMessage: `Enabled email delivery to ${authEmail} & synced live! ✨` });
+        await renderMessages(el);
+      });
+    }
 
     // Store msgs reference for modal access
     window._currentMsgs = msgs;

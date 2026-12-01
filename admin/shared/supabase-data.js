@@ -203,6 +203,7 @@ async function fetchPortfolioFromSupabase() {
         bio: p.bio || '',
         location: p.location || '',
         email: p.email || '',
+        googleEmail: editorialMeta.googleEmail || '',
         phone: p.phone || '',
         education: p.education || '',
         status: p.status || '',
@@ -862,6 +863,7 @@ async function publishToSupabase(portfolioData, settingsData) {
         heroTagline: d.profile?.heroTagline || '',
         heroSubtext: d.profile?.heroSubtext || '',
         ctaLabel: d.profile?.ctaLabel || 'Get in touch',
+        googleEmail: d.profile?.googleEmail || '',
         sectionTag: d.about?.sectionTag || '',
         headline: d.about?.headline || '',
         ctaSubtext: d.about?.ctaSubtext || '',
@@ -973,6 +975,7 @@ async function saveContactMessage(profileId, name, email, message) {
 /* ── Admin: Mark message as read ── */
 async function markMessageReadInDB(messageId) {
   try {
+    if (!messageId || !String(messageId).includes('-')) return;
     const token = (await getAuthToken()) || SB_KEY;
     await sbPatch('contact_messages', 'id=eq.' + messageId, { is_read: true }, token);
   } catch (e) {
@@ -983,6 +986,7 @@ async function markMessageReadInDB(messageId) {
 /* ── Admin: Delete message ── */
 async function deleteMessageFromDB(messageId) {
   try {
+    if (!messageId || !String(messageId).includes('-')) return;
     const token = (await getAuthToken()) || SB_KEY;
     await sbDelete('contact_messages', 'id=eq.' + messageId, token);
   } catch (e) {
@@ -1003,6 +1007,7 @@ async function fetchMessagesFromDB(profileId) {
     const queryParam = pid ? 'profile_id=eq.' + pid + '&order=created_at.desc' : 'order=created_at.desc';
     const url = SB_REST + 'contact_messages?' + queryParam;
     const res = await fetch(url, {
+      cache: 'no-store',
       headers: {
         'apikey': SB_KEY,
         'Authorization': 'Bearer ' + (token || SB_KEY),
@@ -1148,7 +1153,8 @@ async function fetchAllDataForAdmin() {
         heroSubtext: editorialMeta.heroSubtext || '',
         ctaLabel: editorialMeta.ctaLabel || 'Get in touch',
         bio: p.bio || '',
-        location: p.location || '', email: p.email || '', phone: p.phone || '',
+        location: p.location || '', email: p.email || '',
+        googleEmail: editorialMeta.googleEmail || '', phone: p.phone || '',
         education: p.education || '', status: p.status || '',
         statusActive: p.status_active === true, profileImage: p.profile_image || '',
         resumeUrl: p.resume_url || '',

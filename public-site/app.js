@@ -1591,9 +1591,38 @@
   }
 
   /* ── Contact Form ─────────────────────────────────────────── */
+  let _lastComposedMailto = '';
+  function _buildMailtoHref(targetEmail, name, senderEmail, subject, message) {
+    if (!targetEmail) return '#';
+    const subj = `[Portfolio] ${subject || 'Inquiry'}${name ? ' — from ' + name : ''}`;
+    const bodyLines = [];
+    if (name) bodyLines.push(`Name: ${name}`);
+    if (senderEmail) bodyLines.push(`Email: ${senderEmail}`);
+    if (bodyLines.length) bodyLines.push('');
+    if (message) bodyLines.push(message);
+    return `mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+  }
+
   function setupContactForm() {
     const form = document.getElementById('contactForm');
     if (!form) return;
+
+    const directBtn = document.getElementById('directEmailBtn');
+    if (directBtn) {
+      directBtn.addEventListener('click', () => {
+        const targetGoogleEmail = (data.profile && (data.profile.googleEmail || data.profile.email)) ? (data.profile.googleEmail || data.profile.email).trim() : '';
+        if (!targetGoogleEmail) return;
+        const name = (document.getElementById('contactName')?.value || '').trim();
+        const email = (document.getElementById('contactEmailInput')?.value || '').trim();
+        const subject = (document.getElementById('contactSubject')?.value || '').trim();
+        const message = (document.getElementById('contactMessage')?.value || '').trim();
+        if (name || email || subject || message) {
+          directBtn.href = _buildMailtoHref(targetGoogleEmail, name, email, subject, message);
+        } else if (_lastComposedMailto) {
+          directBtn.href = _lastComposedMailto;
+        }
+      });
+    }
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1615,8 +1644,12 @@
         return;
       }
 
-      // Target Google email (custom configured or profile email — none by default)
+      // Target email (custom Gmail/Google Email or display email)
       const targetGoogleEmail = (data.profile && (data.profile.googleEmail || data.profile.email)) ? (data.profile.googleEmail || data.profile.email).trim() : '';
+      if (targetGoogleEmail) {
+        _lastComposedMailto = _buildMailtoHref(targetGoogleEmail, name, email, subject, message);
+        if (directBtn) directBtn.href = _lastComposedMailto;
+      }
 
       // Set loading state on button
       if (submitBtn) {
@@ -1625,45 +1658,56 @@
       }
 
       let emailSent = false;
+      let needsActivation = false;
+      let emailNotice = '';
 
       // 1. Deliver directly to Email via FormSubmit AJAX API if owner email is configured
       if (targetGoogleEmail) {
-        try {
-          const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(targetGoogleEmail)}`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-              name: name,
-              email: email,
-              _subject: `[Portfolio] ${subject} — from ${name}`,
-              message: message,
-              _replyto: email,
-              _template: 'table',
-              _captcha: 'false'
-            })
-          });
+        if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+          emailNotice = 'FormSubmit requires an http/https site URL';
+        } else {
+          try {
+            const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(targetGoogleEmail)}`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify({
+                name: name,
+                email: email,
+                _subject: `[Portfolio] ${subject} — from ${name}`,
+                message: message,
+                _replyto: email,
+                _template: 'table',
+                _captcha: 'false'
+              })
+            });
 
-          if (response.ok) {
-            const resJson = await response.json();
-            if (resJson.success === 'true' || resJson.success === true || response.status === 200) {
+            const resJson = await response.json().catch(() => ({}));
+            if (response.ok && (resJson.success === 'true' || resJson.success === true)) {
               emailSent = true;
-              console.log('✅ Message delivered to Google Email via FormSubmit');
+              console.log('✅ Message delivered to Email via FormSubmit');
+            } else {
+              emailNotice = resJson.message || `Email relay status ${response.status}`;
+              if (/activat/i.test(emailNotice)) {
+                needsActivation = true;
+              }
+              console.warn('FormSubmit relay notice:', emailNotice, resJson);
             }
+          } catch (err) {
+            emailNotice = (err && err.message) || 'Network/CORS blocked';
+            console.warn('FormSubmit send attempt notice:', err);
           }
-        } catch (err) {
-          console.warn('FormSubmit send attempt notice:', err);
         }
       }
 
-      // 2. Save message to Local Storage (admin fallback)
+      // 2. Save message to Local Storage + broadcast real-time to Admin
       if (store.addMessage) {
         store.addMessage({ name, email, subject, message, date: new Date().toISOString() });
       }
       
-      // 3. Save message to Supabase DB (admin inbox)
+      // 3. Save message to Supabase DB (real-time admin inbox)
       if (window.SupabaseData && typeof window.SupabaseData.saveContactMessage === 'function') {
         try {
           const profileId = data._profileId || null;
@@ -1684,6 +1728,10 @@
 
       if (emailSent) {
         showToast('Message sent directly to email! 🚀✉️', 'success');
+      } else if (needsActivation) {
+        showToast('Saved to portfolio inbox! Email delivery awaits 1-time FormSubmit activation — or use "Open Directly in Mail App".', 'info');
+      } else if (targetGoogleEmail && emailNotice) {
+        showToast('Saved to portfolio inbox! Use "Open Directly in Mail App" to send straight from your email app.', 'info');
       } else {
         showToast('Message submitted to portfolio inbox! 🎉', 'success');
       }
