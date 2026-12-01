@@ -416,9 +416,9 @@
     el.innerHTML = `
       <div class="admin-hero-banner">
         <div>
-          <div class="admin-hero-banner-eyebrow">${esc(p.greeting || "Hey, I'm a")} · ${esc(activeThemeName)}</div>
-          <h2 class="admin-hero-banner-title">${esc(p.title || 'AI Founder & Builder')}</h2>
-          <p class="admin-hero-banner-sub">${esc(p.name || 'MAGENDRAPRAKASH S')} · ${esc(a.headline || 'Shaping Experiences That Make Life Simpler')}</p>
+          <div class="admin-hero-banner-eyebrow">${esc(p.greeting || 'Portfolio Studio')} · ${esc(activeThemeName)}</div>
+          <h2 class="admin-hero-banner-title">${esc(p.title || p.name || 'Your Portfolio')}</h2>
+          <p class="admin-hero-banner-sub">${esc([p.name, a.headline].filter(Boolean).join(' · ') || 'Manage your content, media, and theme in real time')}</p>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button class="btn btn-secondary btn-sm" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;" onclick="document.querySelector('[data-page=profile]').click()">
@@ -488,11 +488,11 @@
       <div class="glass-card editor-section">
         <div class="editor-section-title"><i data-lucide="user"></i> Profile &amp; Hero Editorial Information</div>
         <div class="form-row"><div class="form-group"><label>Full Name</label><input id="pName" value="${esc(p.name)}"></div>
-        <div class="form-group"><label>Brand Wordmark (Navbar &amp; Footer)</label><input id="pBrandName" value="${esc(p.brandName||'MAGENDRA.')}" placeholder="e.g. MAGENDRA. or Folioblox"></div></div>
-        <div class="form-row"><div class="form-group"><label>Hero Greeting Eyebrow</label><input id="pGreeting" value="${esc(p.greeting||"Hey, I'm a")}" placeholder="e.g. Hey, I'm a"></div>
-        <div class="form-group"><label>Hero Display Title</label><input id="pTitle" value="${esc(p.title)}"></div></div>
-        <div class="form-row"><div class="form-group"><label>Hero Lead Quote (Right Column)</label><input id="pHeroTagline" value="${esc(p.heroTagline||'Great tech should feel invisible.')}"></div>
-        <div class="form-group"><label>Primary CTA Button Label</label><input id="pCtaLabel" value="${esc(p.ctaLabel||'Get in touch')}"></div></div>
+        <div class="form-group"><label>Brand Wordmark (Navbar &amp; Footer)</label><input id="pBrandName" value="${esc(p.brandName||'')}" placeholder="e.g. Portfolio."></div></div>
+        <div class="form-row"><div class="form-group"><label>Hero Greeting Eyebrow</label><input id="pGreeting" value="${esc(p.greeting||'')}" placeholder="e.g. Hey, I'm a"></div>
+        <div class="form-group"><label>Hero Display Title</label><input id="pTitle" value="${esc(p.title)}" placeholder="e.g. Product Designer"></div></div>
+        <div class="form-row"><div class="form-group"><label>Hero Lead Quote (Right Column)</label><input id="pHeroTagline" value="${esc(p.heroTagline||'')}" placeholder="Optional headline quote"></div>
+        <div class="form-group"><label>Primary CTA Button Label</label><input id="pCtaLabel" value="${esc(p.ctaLabel||'Get in touch')}" placeholder="e.g. Get in touch"></div></div>
         <div class="form-group"><label>Hero Subtext (Right Column)</label><textarea id="pHeroSubtext" rows="2">${esc(p.heroSubtext||'From architecture to AI agents, I build intelligent products that connect and scale.')}</textarea></div>
         <div class="form-row"><div class="form-group"><label>Company</label><input id="pCompany" value="${esc(p.company)}"></div>
         <div class="form-group"><label>Company Role</label><input id="pRole" value="${esc(p.companyRole)}"></div></div>
@@ -585,8 +585,8 @@
     
     window._saveProfile = () => {
       draft.profile.name = v('pName');
-      draft.profile.brandName = v('pBrandName') || 'MAGENDRA.';
-      draft.profile.greeting = v('pGreeting') || "Hey, I'm a";
+      draft.profile.brandName = v('pBrandName');
+      draft.profile.greeting = v('pGreeting');
       draft.profile.title = v('pTitle');
       draft.profile.heroTagline = v('pHeroTagline');
       draft.profile.heroSubtext = v('pHeroSubtext');
@@ -607,24 +607,19 @@
   function renderAbout(el) {
     const a = draft.about;
     if (!Array.isArray(a.trustedBrands)) {
-      a.trustedBrands = [
-        { name: 'Zonerox.tech', icon: 'ring' },
-        { name: 'AI Innovation Lab', icon: 'hourglass' },
-        { name: 'Open Source AI', icon: 'halfcircle' },
-        { name: 'Cloud Systems', icon: 'circles' }
-      ];
+      a.trustedBrands = [];
     }
     if (!Array.isArray(a.showcaseImages)) a.showcaseImages = ['', '', ''];
     const showcaseMode = a.showcaseMode || 'projects';
 
     el.innerHTML = `
       <div class="glass-card editor-section">
-        <div class="editor-section-title"><i data-lucide="layout-template"></i> Editorial Showcase &amp; "Behind the Designs" Header</div>
+        <div class="editor-section-title"><i data-lucide="layout-template"></i> Editorial Showcase &amp; About Header</div>
         <div class="form-row">
-          <div class="form-group"><label>Section Eyebrow</label><input id="aSectionTag" value="${esc(a.sectionTag||'Behind the Designs')}"></div>
-          <div class="form-group"><label>CTA Micro-Caption</label><input id="aCtaSubtext" value="${esc(a.ctaSubtext||"Let's Build Something Meaningful Together")}"></div>
+          <div class="form-group"><label>Section Eyebrow</label><input id="aSectionTag" value="${esc(a.sectionTag||'')}" placeholder="e.g. Behind the Designs"></div>
+          <div class="form-group"><label>CTA Micro-Caption</label><input id="aCtaSubtext" value="${esc(a.ctaSubtext||'')}" placeholder="e.g. Let's work together"></div>
         </div>
-        <div class="form-group"><label>Editorial Headline</label><input id="aHeadline" value="${esc(a.headline||'Shaping Experiences That Make Life Simpler')}"></div>
+        <div class="form-group"><label>Editorial Headline</label><input id="aHeadline" value="${esc(a.headline||'')}" placeholder="e.g. About Me"></div>
         <div class="form-group"><label>Introduction (Right Editorial Paragraph)</label><textarea id="aIntro" rows="3">${esc(a.introduction)}</textarea></div>
         <div class="form-row">
           <div class="form-group"><label>Leadership / Experience Summary</label><textarea id="aExp" rows="2">${esc(a.experience)}</textarea></div>
@@ -640,7 +635,7 @@
         <div class="editor-section-title"><i data-lucide="award"></i> Trusted Brands &amp; Ventures Strip</div>
         <div class="form-group" style="margin-bottom:16px;">
           <label>Trusted Strip Caption</label>
-          <input id="aTrustedLabel" value="${esc(a.trustedLabel||"Trusted by Brands I've Helped Shape")}">
+          <input id="aTrustedLabel" value="${esc(a.trustedLabel||'')}" placeholder="e.g. Trusted by">
         </div>
         <div id="trustedBrandsEditor">
           ${(a.trustedBrands||[]).map((b, i) => `
@@ -727,10 +722,10 @@
     }
 
     window._saveAbout = () => {
-      draft.about.sectionTag = v('aSectionTag') || 'Behind the Designs';
-      draft.about.headline = v('aHeadline') || 'Shaping Experiences That Make Life Simpler';
-      draft.about.ctaSubtext = v('aCtaSubtext') || "Let's Build Something Meaningful Together";
-      draft.about.trustedLabel = v('aTrustedLabel') || "Trusted by Brands I've Helped Shape";
+      draft.about.sectionTag = v('aSectionTag');
+      draft.about.headline = v('aHeadline');
+      draft.about.ctaSubtext = v('aCtaSubtext');
+      draft.about.trustedLabel = v('aTrustedLabel');
       draft.about.showcaseMode = v('aShowcaseMode') || 'projects';
       draft.about.introduction = v('aIntro'); draft.about.experience = v('aExp');
       draft.about.interests = v('aInt'); draft.about.careerGoals = v('aGoal');
@@ -2907,13 +2902,13 @@
               <span id="specimenFontName" style="font-size:0.75rem;color:var(--text-muted);font-family:var(--font-mono);">${currentFont}</span>
             </div>
             <h3 style="margin:0 0 8px 0;font-size:1.4rem;font-weight:800;color:var(--text-primary);letter-spacing:-0.5px;">
-              MAGENDRAPRAKASH S
+              ${esc((draft.profile && draft.profile.name) || 'Your Portfolio Name')}
             </h3>
             <p style="margin:0 0 12px 0;font-size:0.95rem;font-weight:600;color:var(--accent-primary);">
-              AI Full Stack Developer & Founder
+              ${esc((draft.profile && draft.profile.title) || 'Your Role / Headline')}
             </p>
             <p style="margin:0 0 14px 0;font-size:0.85rem;color:var(--text-secondary);line-height:1.6;">
-              Engineering responsive web applications, autonomous agentic systems, and high-performance interactive interfaces with pixel-perfect modern aesthetics.
+              The quick brown fox jumps over the lazy dog — live typography and hierarchy specimen for your editorial portfolio.
             </p>
             <div style="font-size:0.8rem;color:var(--text-muted);background:rgba(0,0,0,0.25);padding:8px 12px;border-radius:6px;font-family:var(--font-mono);">
               0123456789 • ABCDEFGHIJKLMNOPQRSTUVWXYZ • abcdefghijklmnopqrstuvwxyz
@@ -3275,11 +3270,13 @@
                 ` : ''}
 
                 <div style="position:relative;z-index:3;max-width:400px;">
-                  <div style="width:48px;height:48px;border-radius:50%;border:2px solid #ffffff;overflow:hidden;margin:0 auto 8px;background:rgba(0,0,0,0.4);">
-                    <img src="${resolveMediaUrl(draft.profile.profileImage) || resolveMediaUrl('assets/hero-silhouette.svg')}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;" onerror="this.onerror=null;this.src='${window.MediaManager ? window.MediaManager.getFallbackImage('Avatar') : ''}';">
-                  </div>
-                  <h4 style="margin:0 0 4px;font-size:1.1rem;font-weight:800;color:#fff;">${esc(draft.profile.name || 'MAGENDRAPRAKASH S')}</h4>
-                  <p style="margin:0;font-size:0.75rem;color:var(--accent-primary);font-weight:600;">${esc(draft.profile.title || 'AI Founder & Full Stack Developer')}</p>
+                  ${draft.profile.profileImage ? `
+                    <div style="width:48px;height:48px;border-radius:50%;border:2px solid #ffffff;overflow:hidden;margin:0 auto 8px;background:rgba(0,0,0,0.4);">
+                      <img src="${resolveMediaUrl(draft.profile.profileImage)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;" onerror="this.onerror=null;this.src='${window.MediaManager ? window.MediaManager.getFallbackImage('Avatar') : ''}';">
+                    </div>
+                  ` : ''}
+                  <h4 style="margin:0 0 4px;font-size:1.1rem;font-weight:800;color:#fff;">${esc(draft.profile.name || 'Portfolio Preview')}</h4>
+                  <p style="margin:0;font-size:0.75rem;color:var(--accent-primary);font-weight:600;">${esc(draft.profile.title || 'Hero Background Preview')}</p>
                 </div>
               </div>
             </div>

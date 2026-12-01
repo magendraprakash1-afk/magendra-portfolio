@@ -41,9 +41,16 @@ vm.runInNewContext(script, {
   CustomEvent: CustomEventStub
 });
 
-localStorage.setItem('portfolio_data', JSON.stringify({ profile: { name: 'Updated Name' } }));
+localStorage.setItem('portfolio_data', JSON.stringify({ profile: { name: 'Updated Name' }, projects: [] }));
 const data = windowObj.PortfolioStore.getPublishedData();
-console.log(JSON.stringify({ name: data.profile.name, title: data.profile.title }));
-if (data.profile.title !== 'AI Founder & Builder') {
-  throw new Error('Default portfolio fields were lost after partial data save');
+const defaults = windowObj.PortfolioStore.getDefaultData();
+console.log(JSON.stringify({ name: data.profile.name, title: data.profile.title, projects: data.projects.length }));
+if (data.profile.name !== 'Updated Name') {
+  throw new Error('Saved profile name was not preserved');
+}
+if (defaults.profile.title !== '' || defaults.projects.length !== 0 || defaults.skills.length !== 0) {
+  throw new Error('Default mock portfolio details must be empty');
+}
+if (!Array.isArray(data.projects) || data.projects.length !== 0) {
+  throw new Error('Explicit empty arrays must not be repopulated with defaults');
 }

@@ -192,34 +192,34 @@ async function fetchPortfolioFromSupabase() {
       _profileId: p.id,
       profile: {
         name: p.name || '',
-        brandName: editorialMeta.brandName || defProf.brandName || 'MAGENDRA.',
-        greeting: editorialMeta.greeting || defProf.greeting || "Hey, I'm a",
+        brandName: editorialMeta.brandName || '',
+        greeting: editorialMeta.greeting || '',
         title: p.title || '',
         company: p.company || '',
         companyRole: p.company_role || '',
-        heroTagline: editorialMeta.heroTagline || defProf.heroTagline || 'Great tech should feel invisible.',
-        heroSubtext: editorialMeta.heroSubtext || defProf.heroSubtext || '',
-        ctaLabel: editorialMeta.ctaLabel || defProf.ctaLabel || 'Get in touch',
+        heroTagline: editorialMeta.heroTagline || '',
+        heroSubtext: editorialMeta.heroSubtext || '',
+        ctaLabel: editorialMeta.ctaLabel || 'Get in touch',
         bio: p.bio || '',
         location: p.location || '',
         email: p.email || '',
         phone: p.phone || '',
         education: p.education || '',
-        status: p.status || 'Available for Projects',
-        statusActive: p.status_active !== false,
+        status: p.status || '',
+        statusActive: p.status_active === true,
         profileImage: p.profile_image || '',
         resumeUrl: p.resume_url || '',
-        typingTexts: p.typing_texts || ['AI Builder', 'Full Stack Developer'],
-        heroCards: p.hero_cards || defProf.heroCards || ['Autonomous AI', 'Full-Stack Systems', 'Agentic Workflows', 'Scalable Cloud']
+        typingTexts: Array.isArray(p.typing_texts) ? p.typing_texts : [],
+        heroCards: Array.isArray(p.hero_cards) ? p.hero_cards : []
       },
       about: {
-        sectionTag: editorialMeta.sectionTag || defAbout.sectionTag || 'Behind the Designs',
-        headline: editorialMeta.headline || defAbout.headline || 'Shaping Experiences That Make Life Simpler',
-        ctaSubtext: editorialMeta.ctaSubtext || defAbout.ctaSubtext || "Let's Build Something Meaningful Together",
-        trustedLabel: editorialMeta.trustedLabel || defAbout.trustedLabel || "Trusted by Brands I've Helped Shape",
-        trustedBrands: Array.isArray(editorialMeta.trustedBrands) && editorialMeta.trustedBrands.length > 0 ? editorialMeta.trustedBrands : (defAbout.trustedBrands || []),
-        showcaseMode: editorialMeta.showcaseMode || defAbout.showcaseMode || 'projects',
-        showcaseImages: Array.isArray(editorialMeta.showcaseImages) ? editorialMeta.showcaseImages : (defAbout.showcaseImages || ['', '', '']),
+        sectionTag: editorialMeta.sectionTag || '',
+        headline: editorialMeta.headline || '',
+        ctaSubtext: editorialMeta.ctaSubtext || '',
+        trustedLabel: editorialMeta.trustedLabel || '',
+        trustedBrands: Array.isArray(editorialMeta.trustedBrands) ? editorialMeta.trustedBrands : [],
+        showcaseMode: editorialMeta.showcaseMode || 'projects',
+        showcaseImages: Array.isArray(editorialMeta.showcaseImages) ? editorialMeta.showcaseImages : ['', '', ''],
         introduction: about.introduction || '',
         experience: about.experience || '',
         interests: about.interests || '',
@@ -240,7 +240,7 @@ async function fetchPortfolioFromSupabase() {
         percentage: s.percentage || 50,
         icon: s.icon || '⚡',
         order: s.sort_order || i
-      })) : (typeof getDefaultData === 'function' ? getDefaultData().skills : (window.PortfolioStore ? window.PortfolioStore.getDefaultData().skills : [])),
+      })) : [],
       projects: (Array.isArray(projectsRows) && projectsRows.length > 0) ? projectsRows.map((p, i) => {
         const pMeta = pm[p.id] || pm[p.title] || {};
         return {
@@ -261,7 +261,7 @@ async function fetchPortfolioFromSupabase() {
           status: p.status || 'Active',
           order: p.sort_order !== undefined ? p.sort_order : i
         };
-      }) : (typeof getDefaultData === 'function' ? getDefaultData().projects : (window.PortfolioStore ? window.PortfolioStore.getDefaultData().projects : [])),
+      }) : [],
       experience: (Array.isArray(experienceRows) && experienceRows.length > 0) ? experienceRows.map((e, i) => {
         const eMeta = expMeta[e.id] || expMeta[e.organization] || {};
         return {
@@ -277,7 +277,7 @@ async function fetchPortfolioFromSupabase() {
           image: e.image || eMeta.image || '',
           order: e.sort_order || i
         };
-      }) : (typeof getDefaultData === 'function' ? getDefaultData().experience : (window.PortfolioStore ? window.PortfolioStore.getDefaultData().experience : [])),
+      }) : [],
       education: (Array.isArray(educationRows) && educationRows.length > 0) ? educationRows.map((e, i) => {
         const edMeta = eduMeta[e.id] || eduMeta[e.institution] || {};
         return {
@@ -293,7 +293,7 @@ async function fetchPortfolioFromSupabase() {
           image: e.image || edMeta.image || '',
           order: e.sort_order || i
         };
-      }) : (typeof getDefaultData === 'function' ? getDefaultData().education : (window.PortfolioStore ? window.PortfolioStore.getDefaultData().education : [])),
+      }) : [],
       certificates: (Array.isArray(certificatesRows) && certificatesRows.length > 0) ? certificatesRows.map((c, i) => {
         const cMeta = certMeta[c.id] || certMeta[c.name] || {};
         return {
@@ -307,7 +307,7 @@ async function fetchPortfolioFromSupabase() {
           image: c.image || cMeta.image || '',
           order: c.sort_order || i
         };
-      }) : (typeof getDefaultData === 'function' ? getDefaultData().certificates : (window.PortfolioStore ? window.PortfolioStore.getDefaultData().certificates : [])),
+      }) : [],
       achievements: (Array.isArray(achievementsRows) && achievementsRows.length > 0) ? achievementsRows.map((a, i) => {
         const aMeta = achMeta[a.id] || achMeta[a.title] || {};
         return {
@@ -321,7 +321,7 @@ async function fetchPortfolioFromSupabase() {
           image: a.image || aMeta.image || '',
           order: a.sort_order || i
         };
-      }) : (typeof getDefaultData === 'function' ? getDefaultData().achievements : (window.PortfolioStore ? window.PortfolioStore.getDefaultData().achievements : [])),
+      }) : [],
       socialLinks,
       seo: {
         title: seo.title || '',
@@ -857,15 +857,15 @@ async function publishToSupabase(portfolioData, settingsData) {
       const adminTheme = sd.adminTheme || activeTheme;
 
       const editorialMeta = {
-        brandName: d.profile?.brandName || 'MAGENDRA.',
-        greeting: d.profile?.greeting || "Hey, I'm a",
+        brandName: d.profile?.brandName || '',
+        greeting: d.profile?.greeting || '',
         heroTagline: d.profile?.heroTagline || '',
         heroSubtext: d.profile?.heroSubtext || '',
         ctaLabel: d.profile?.ctaLabel || 'Get in touch',
-        sectionTag: d.about?.sectionTag || 'Behind the Designs',
-        headline: d.about?.headline || 'Shaping Experiences That Make Life Simpler',
-        ctaSubtext: d.about?.ctaSubtext || "Let's Build Something Meaningful Together",
-        trustedLabel: d.about?.trustedLabel || "Trusted by Brands I've Helped Shape",
+        sectionTag: d.about?.sectionTag || '',
+        headline: d.about?.headline || '',
+        ctaSubtext: d.about?.ctaSubtext || '',
+        trustedLabel: d.about?.trustedLabel || '',
         trustedBrands: d.about?.trustedBrands || [],
         showcaseMode: d.about?.showcaseMode || 'projects',
         showcaseImages: d.about?.showcaseImages || ['', '', '']
@@ -1140,29 +1140,29 @@ async function fetchAllDataForAdmin() {
       _profileId: p.id,
       profile: {
         name: p.name || '',
-        brandName: editorialMeta.brandName || defProf.brandName || 'MAGENDRA.',
-        greeting: editorialMeta.greeting || defProf.greeting || "Hey, I'm a",
+        brandName: editorialMeta.brandName || '',
+        greeting: editorialMeta.greeting || '',
         title: p.title || '', company: p.company || '',
         companyRole: p.company_role || '',
-        heroTagline: editorialMeta.heroTagline || defProf.heroTagline || 'Great tech should feel invisible.',
-        heroSubtext: editorialMeta.heroSubtext || defProf.heroSubtext || '',
-        ctaLabel: editorialMeta.ctaLabel || defProf.ctaLabel || 'Get in touch',
+        heroTagline: editorialMeta.heroTagline || '',
+        heroSubtext: editorialMeta.heroSubtext || '',
+        ctaLabel: editorialMeta.ctaLabel || 'Get in touch',
         bio: p.bio || '',
         location: p.location || '', email: p.email || '', phone: p.phone || '',
-        education: p.education || '', status: p.status || 'Available for Projects',
-        statusActive: p.status_active !== false, profileImage: p.profile_image || '',
+        education: p.education || '', status: p.status || '',
+        statusActive: p.status_active === true, profileImage: p.profile_image || '',
         resumeUrl: p.resume_url || '',
-        typingTexts: p.typing_texts || ['AI Builder', 'Full Stack Developer'],
-        heroCards: p.hero_cards || defProf.heroCards || ['Autonomous AI', 'Full-Stack Systems', 'Agentic Workflows', 'Scalable Cloud']
+        typingTexts: Array.isArray(p.typing_texts) ? p.typing_texts : [],
+        heroCards: Array.isArray(p.hero_cards) ? p.hero_cards : []
       },
       about: {
-        sectionTag: editorialMeta.sectionTag || defAbout.sectionTag || 'Behind the Designs',
-        headline: editorialMeta.headline || defAbout.headline || 'Shaping Experiences That Make Life Simpler',
-        ctaSubtext: editorialMeta.ctaSubtext || defAbout.ctaSubtext || "Let's Build Something Meaningful Together",
-        trustedLabel: editorialMeta.trustedLabel || defAbout.trustedLabel || "Trusted by Brands I've Helped Shape",
-        trustedBrands: Array.isArray(editorialMeta.trustedBrands) && editorialMeta.trustedBrands.length > 0 ? editorialMeta.trustedBrands : (defAbout.trustedBrands || []),
-        showcaseMode: editorialMeta.showcaseMode || defAbout.showcaseMode || 'projects',
-        showcaseImages: Array.isArray(editorialMeta.showcaseImages) ? editorialMeta.showcaseImages : (defAbout.showcaseImages || ['', '', '']),
+        sectionTag: editorialMeta.sectionTag || '',
+        headline: editorialMeta.headline || '',
+        ctaSubtext: editorialMeta.ctaSubtext || '',
+        trustedLabel: editorialMeta.trustedLabel || '',
+        trustedBrands: Array.isArray(editorialMeta.trustedBrands) ? editorialMeta.trustedBrands : [],
+        showcaseMode: editorialMeta.showcaseMode || 'projects',
+        showcaseImages: Array.isArray(editorialMeta.showcaseImages) ? editorialMeta.showcaseImages : ['', '', ''],
         introduction: about.introduction || '', experience: about.experience || '',
         interests: about.interests || '', careerGoals: about.career_goals || '',
         summary: about.summary || '',

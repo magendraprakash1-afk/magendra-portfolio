@@ -105,9 +105,15 @@
 
     const arrayKeys = ['skills', 'projects', 'experience', 'education', 'certificates', 'achievements'];
     arrayKeys.forEach(k => {
-      merged[k] = (Array.isArray(raw[k]) && raw[k].length > 0) ? raw[k] : (defaults[k] || []);
+      merged[k] = Array.isArray(raw[k]) ? raw[k] : [];
     });
     return deduplicateData(merged);
+  }
+
+  function setVisible(target, show, displayType = '') {
+    const el = typeof target === 'string' ? document.getElementById(target) : target;
+    if (!el) return;
+    el.style.display = show ? displayType : 'none';
   }
 
   let data = sanitizeData(store.getPublishedData ? store.getPublishedData() : null);
@@ -287,6 +293,18 @@
   }
 
   /* ── Render All Sections ──────────────────────────────────── */
+  function syncSectionNavLinks() {
+    const sectionIds = ['about', 'skills', 'projects', 'experience', 'certificates', 'achievements', 'contact'];
+    sectionIds.forEach(id => {
+      const sec = document.getElementById(id);
+      const visible = !sec || sec.style.display !== 'none';
+      document.querySelectorAll(`.nav-link[data-section="${id}"]`).forEach(link => {
+        const li = link.closest('li');
+        if (li) li.style.display = visible ? '' : 'none';
+      });
+    });
+  }
+
   function renderAll() {
     renderProfile();
     renderAbout();
@@ -295,36 +313,83 @@
     renderTimeline();
     renderCertificates();
     renderAchievements();
+    renderResumeSection();
     renderContact();
     renderSocial();
     renderStatus();
+    syncSectionNavLinks();
     updateSEO();
     setupScrollReveal();
+  }
+
+  function renderResumeSection() {
+    const p = data.profile || {};
+    const hasResumeContent = !!(
+      (p.resumeUrl && p.resumeUrl.trim()) ||
+      (p.bio && p.bio.trim()) ||
+      (data.experience && data.experience.length > 0) ||
+      (data.education && data.education.length > 0) ||
+      (data.skills && data.skills.length > 0) ||
+      (data.projects && data.projects.length > 0) ||
+      (data.certificates && data.certificates.length > 0)
+    );
+    setVisible('resume', hasResumeContent);
+    setVisible('downloadResumeBtn', hasResumeContent, 'inline-flex');
   }
 
   /* ── Profile / Hero ───────────────────────────────────────── */
   function renderProfile() {
     const p = data.profile || {};
-    const brandRaw = (p.brandName || 'MAGENDRA.').trim();
-    const brandBase = brandRaw.endsWith('.') ? brandRaw.slice(0, -1) : brandRaw;
+    const brandRaw = (p.brandName || p.name || '').trim();
+    const brandBase = (brandRaw.endsWith('.') ? brandRaw.slice(0, -1) : brandRaw).trim() || 'Portfolio';
     setText('brandLogoText', brandBase);
     const footerBrand = document.getElementById('footerBrandLogo');
     if (footerBrand) footerBrand.innerHTML = `${esc(brandBase)}<span class="logo-dot">.</span>`;
-    setText('footerNameCopy', p.name || 'MAGENDRAPRAKASH S');
+    setText('footerNameCopy', p.name || brandBase || 'Portfolio');
 
-    setText('heroGreeting', p.greeting || "Hey, I'm a");
-    setText('heroName', p.name || 'MAGENDRAPRAKASH S');
-    setText('heroTitle', p.title || 'AI Founder & Builder');
-    setText('heroCompany', p.company || 'Zonerox.tech');
-    setText('heroTagline', p.heroTagline || 'Great tech should feel invisible.');
-    setText('heroSubtext', p.heroSubtext || p.bio || '');
+    const footerDesc = document.getElementById('footerDesc');
+    if (footerDesc) {
+      const descText = p.title && p.heroTagline ? `${p.title} — ${p.heroTagline}` : (p.title || p.heroTagline || '');
+      footerDesc.textContent = descText;
+      footerDesc.style.display = descText ? '' : 'none';
+    }
 
-    const ctaLabel = p.ctaLabel || 'Get in touch';
+    const greeting = (p.greeting || '').trim();
+    setText('heroGreeting', greeting);
+    setVisible('heroGreeting', !!greeting);
+
+    const headlineTitle = (p.title || p.name || 'Portfolio').trim();
+    setText('heroTitle', headlineTitle);
+
+    const showInlineName = !!(p.name && p.title && p.name.trim() !== headlineTitle);
+    const hasCompany = !!(p.company && p.company.trim());
+    setText('heroName', showInlineName ? p.name.trim() : '');
+    setVisible('heroName', showInlineName, 'inline');
+    setText('heroCompany', hasCompany ? p.company.trim() : '');
+    setVisible('heroCompanyWrap', hasCompany, 'inline');
+    setVisible('heroIdentitySep', showInlineName && hasCompany, 'inline');
+    setVisible('heroIdentityRow', showInlineName || hasCompany, 'flex');
+
+    const typingList = Array.isArray(p.typingTexts) ? p.typingTexts.filter(Boolean) : [];
+    setVisible('typingWrapper', typingList.length > 0, 'flex');
+
+    const tagline = (p.heroTagline || '').trim();
+    setText('heroTagline', tagline);
+    setVisible('heroTagline', !!tagline);
+
+    const subtext = (p.heroSubtext || p.bio || '').trim();
+    setText('heroSubtext', subtext);
+    setVisible('heroSubtext', !!subtext);
+
+    const hasProjects = Array.isArray(data.projects) && data.projects.length > 0;
+    setVisible('heroProjectsBtn', hasProjects, 'inline-flex');
+
+    const ctaLabel = (p.ctaLabel || 'Get in touch').trim() || 'Get in touch';
     document.querySelectorAll('#navCtaBtn .pill-cta-label, #aboutCtaBtn .pill-cta-label').forEach(el => {
       el.textContent = ctaLabel;
     });
 
-    // Portrait image inside Hero
+    // Portrait image inside Hero (renders only when user has uploaded/configured a portrait)
     const imgEl = document.getElementById('heroProfileImg');
     if (imgEl) {
       if (p.profileImage) {
@@ -335,9 +400,9 @@
           lowerImg.startsWith('data:image/webp') ||
           /\.(png|webp)(\?|#|$)/.test(lowerImg);
         const portraitClass = isCutout ? 'hero-portrait-photo is-cutout' : 'hero-portrait-photo';
-        imgEl.innerHTML = `<img src="${p.profileImage}" alt="${esc(p.name)}" class="${portraitClass}" onerror="this.onerror=null;this.src='assets/hero-silhouette.svg';this.className='hero-portrait-img is-silhouette';">`;
+        imgEl.innerHTML = `<img src="${p.profileImage}" alt="${esc(p.name || 'Portrait')}" class="${portraitClass}" onerror="this.remove();">`;
       } else {
-        imgEl.innerHTML = `<img src="assets/hero-silhouette.svg" alt="Editorial Portrait" class="hero-portrait-img is-silhouette">`;
+        imgEl.innerHTML = '';
       }
     }
 
@@ -372,18 +437,22 @@
       };
     }
 
-    // #01–#04 Hero Pillars Strip
-    const heroCards = Array.isArray(p.heroCards) && p.heroCards.length > 0
-      ? p.heroCards
-      : ['Autonomous AI', 'Full-Stack Systems', 'Agentic Workflows', 'Scalable Cloud'];
+    // #01–#04 Hero Pillars Strip (shown only when configured)
+    const heroCards = Array.isArray(p.heroCards) ? p.heroCards.filter(Boolean) : [];
     const pillarsEl = document.getElementById('heroPillars');
     if (pillarsEl) {
-      pillarsEl.innerHTML = heroCards.slice(0, 4).map((label, idx) => `
-        <div class="hero-pillar-item">
-          <span class="pillar-num">#0${idx + 1}</span>
-          <span class="pillar-label">${esc(label)}</span>
-        </div>
-      `).join('');
+      if (heroCards.length > 0) {
+        pillarsEl.innerHTML = heroCards.slice(0, 4).map((label, idx) => `
+          <div class="hero-pillar-item">
+            <span class="pillar-num">#0${idx + 1}</span>
+            <span class="pillar-label">${esc(label)}</span>
+          </div>
+        `).join('');
+        pillarsEl.style.display = 'grid';
+      } else {
+        pillarsEl.innerHTML = '';
+        pillarsEl.style.display = 'none';
+      }
     }
   }
 
@@ -403,40 +472,65 @@
   /* ── About & Showcase Trio ────────────────────────────────── */
   function renderAbout() {
     const a = data.about || {};
-    setText('aboutSectionTag', a.sectionTag || 'Behind the Designs');
-    setText('aboutHeadline', a.headline || 'Shaping Experiences That Make Life Simpler');
-    setText('aboutIntro', a.introduction || '');
-    setText('aboutCtaSubtext', a.ctaSubtext || "Let's Build Something Meaningful Together");
-    setText('trustedLabel', a.trustedLabel || "Trusted by Brands I've Helped Shape");
+    const sectionTag = (a.sectionTag || '').trim();
+    const headline = (a.headline || '').trim();
+    const introduction = (a.introduction || '').trim();
+    const ctaSubtext = (a.ctaSubtext || '').trim();
+    const trustedLabel = (a.trustedLabel || '').trim();
 
-    const spec = a.specialization || (data.profile && (data.profile.specialization || data.profile.title)) || 'Autonomous AI & Full-Stack Systems';
+    setText('aboutSectionTag', sectionTag);
+    setVisible('aboutSectionTag', !!sectionTag);
+    setText('aboutHeadline', headline);
+    setVisible('aboutHeadline', !!headline);
+    setText('aboutIntro', introduction);
+    setVisible('aboutIntro', !!introduction);
+    setText('aboutCtaSubtext', ctaSubtext);
+    setVisible('aboutCtaSubtext', !!ctaSubtext);
+    setText('trustedLabel', trustedLabel);
+    setVisible('trustedLabel', !!trustedLabel);
+
+    const hasHeaderContent = !!(sectionTag || headline || introduction);
+    setVisible('aboutEditorialHeader', hasHeaderContent);
+
+    const spec = (a.specialization || (data.profile && data.profile.specialization) || '').trim();
+    const exp = (a.experience || '').trim();
+    const ints = (a.interests || '').trim();
+    const goal = (a.careerGoals || '').trim();
+
     setText('aboutSpecialization', spec);
-    setText('aboutEducation', spec);
-    setText('aboutExperience', a.experience || (data.profile && data.profile.company ? ('Founder & CEO at ' + data.profile.company) : 'Founder & CEO at Zonerox.tech'));
-    setText('aboutInterests', a.interests || 'Artificial Intelligence, Machine Learning, Web Development, Cloud Computing');
-    setText('aboutGoal', a.careerGoals || 'Engineering impactful intelligent platforms');
+    setVisible('aboutSpecItem', !!spec, 'flex');
+    setText('aboutExperience', exp);
+    setVisible('aboutExpItem', !!exp, 'flex');
+    setText('aboutInterests', ints);
+    setVisible('aboutIntItem', !!ints, 'flex');
+    setText('aboutGoal', goal);
+    setVisible('aboutGoalItem', !!goal, 'flex');
+
+    const hasAboutDetails = !!(spec || exp || ints || goal);
+    setVisible('aboutContent', hasAboutDetails);
 
     // Trusted Brands Strip
+    const trustedBand = document.getElementById('trustedBand');
     const trustedEl = document.getElementById('trustedBrandsList');
+    const brands = Array.isArray(a.trustedBrands) ? a.trustedBrands.filter(b => b && b.name) : [];
     if (trustedEl) {
-      const brands = Array.isArray(a.trustedBrands) && a.trustedBrands.length > 0
-        ? a.trustedBrands
-        : [
-            { name: 'Zonerox.tech', icon: 'ring' },
-            { name: 'AI Innovation Lab', icon: 'hourglass' },
-            { name: 'Open Source AI', icon: 'halfcircle' },
-            { name: 'Cloud Systems', icon: 'circles' }
-          ];
-      trustedEl.innerHTML = brands.map(b => `
-        <div class="trusted-brand-item">
-          <span class="trusted-brand-icon">${getBrandMarkSvg(b.icon)}</span>
-          <span>${esc(b.name)}</span>
-        </div>
-      `).join('');
+      if (brands.length > 0) {
+        trustedEl.innerHTML = brands.map(b => `
+          <div class="trusted-brand-item">
+            <span class="trusted-brand-icon">${getBrandMarkSvg(b.icon)}</span>
+            <span>${esc(b.name)}</span>
+          </div>
+        `).join('');
+        setVisible(trustedBand, true);
+      } else {
+        trustedEl.innerHTML = '';
+        setVisible(trustedBand, false);
+      }
     }
 
     // 3-Card Editorial Showcase Strip
     const showcaseEl = document.getElementById('showcaseTrio');
+    let hasShowcase = false;
     if (showcaseEl) {
       const allProjects = Array.isArray(data.projects) ? data.projects : [];
       const featured = allProjects.filter(p => p.isFeatured !== false);
@@ -444,18 +538,21 @@
       const customImgs = Array.isArray(a.showcaseImages) ? a.showcaseImages.filter(Boolean) : [];
 
       if (a.showcaseMode === 'custom' && customImgs.length > 0) {
+        hasShowcase = true;
         showcaseEl.innerHTML = customImgs.slice(0, 3).map((imgUrl, idx) => `
           <div class="showcase-card reveal">
             <img src="${imgUrl}" alt="Showcase ${idx + 1}" loading="lazy" onerror="this.onerror=null;this.src='assets/projects/ai-platform.svg';">
             <div class="showcase-card-overlay">
               <div>
                 <div class="showcase-card-cat">Showcase #0${idx + 1}</div>
-                <div class="showcase-card-title">${esc((showcaseProjects[idx] && showcaseProjects[idx].title) || 'Editorial Highlight')}</div>
+                <div class="showcase-card-title">${esc((showcaseProjects[idx] && showcaseProjects[idx].title) || '')}</div>
               </div>
             </div>
           </div>
         `).join('');
-      } else {
+        setVisible(showcaseEl, true, 'grid');
+      } else if (showcaseProjects.length > 0) {
+        hasShowcase = true;
         showcaseEl.innerHTML = showcaseProjects.map(p => {
           const fallbackUrl = getProjectFallbackSvg(p);
           return `
@@ -481,11 +578,16 @@
             }
           });
         });
+        setVisible(showcaseEl, true, 'grid');
+      } else {
+        showcaseEl.innerHTML = '';
+        setVisible(showcaseEl, false);
       }
     }
 
     // Stats
     const statsEl = document.getElementById('aboutStats');
+    let hasStats = false;
     if (statsEl) {
       const iconMap = { folder: 'folder-open', code: 'code-2', award: 'award', clock: 'clock' };
       const seenStats = new Set();
@@ -495,22 +597,45 @@
         seenStats.add(k);
         return true;
       });
-      statsEl.innerHTML = statsList.map(s => `
-        <div class="stat-card reveal">
-          <i data-lucide="${iconMap[s.icon] || s.icon}" class="stat-icon"></i>
-          <div class="stat-number" data-count="${s.value}">0</div>
-          <div class="stat-label">${s.label}</div>
-        </div>
-      `).join('');
+      if (statsList.length > 0) {
+        hasStats = true;
+        statsEl.innerHTML = statsList.map(s => `
+          <div class="stat-card reveal">
+            <i data-lucide="${iconMap[s.icon] || s.icon}" class="stat-icon"></i>
+            <div class="stat-number" data-count="${s.value}">0</div>
+            <div class="stat-label">${s.label}</div>
+          </div>
+        `).join('');
+        setVisible(statsEl, true, 'grid');
+      } else {
+        statsEl.innerHTML = '';
+        setVisible(statsEl, false);
+      }
     }
+
+    const aboutGrid = document.getElementById('aboutGrid');
+    if (aboutGrid) {
+      aboutGrid.style.display = (hasAboutDetails || hasStats) ? '' : 'none';
+      aboutGrid.classList.toggle('is-single-col', !(hasAboutDetails && hasStats));
+    }
+
+    setVisible('about', hasHeaderContent || hasShowcase || hasAboutDetails || hasStats);
   }
 
   /* ── Skills ───────────────────────────────────────────────── */
   function renderSkills(filter = 'all') {
+    const section = document.getElementById('skills');
     const grid = document.getElementById('skillsGrid');
-    const filtered = filter === 'all' 
-      ? data.skills 
-      : data.skills.filter(s => s.category === filter);
+    const allSkills = Array.isArray(data.skills) ? data.skills : [];
+    setVisible(section, allSkills.length > 0);
+    if (!grid || allSkills.length === 0) {
+      if (grid) grid.innerHTML = '';
+      return;
+    }
+
+    const filtered = filter === 'all'
+      ? allSkills
+      : allSkills.filter(s => s.category === filter);
 
     grid.innerHTML = filtered.map(s => `
       <div class="skill-card reveal" data-category="${s.category}">
@@ -574,13 +699,19 @@
 
   /* ── Projects ─────────────────────────────────────────────── */
   function renderProjects(filter = 'all') {
+    const section = document.getElementById('projects');
     const grid = document.getElementById('projectsGrid');
-    if (!grid) return;
+    const allProjects = Array.isArray(data.projects) ? data.projects : [];
+    setVisible(section, allProjects.length > 0);
+    if (!grid || allProjects.length === 0) {
+      if (grid) grid.innerHTML = '';
+      return;
+    }
 
     const normFilter = (filter || 'all').toLowerCase();
     const filtered = normFilter === 'all'
-      ? data.projects
-      : data.projects.filter(p => (p.category || '').toLowerCase() === normFilter);
+      ? allProjects
+      : allProjects.filter(p => (p.category || '').toLowerCase() === normFilter);
 
     grid.innerHTML = filtered.map(p => {
       const fallbackUrl = getProjectFallbackSvg(p);
@@ -761,11 +892,24 @@
 
   /* ── Timeline ─────────────────────────────────────────────── */
   function renderTimeline() {
+    const section = document.getElementById('experience');
+    const expCol = document.getElementById('experienceColumn');
+    const eduCol = document.getElementById('educationColumn');
+    const timelineGrid = section ? section.querySelector('.timeline-grid') : null;
     const expEl = document.getElementById('experienceTimeline');
     const eduEl = document.getElementById('educationTimeline');
+    const expList = Array.isArray(data.experience) ? data.experience : [];
+    const eduList = Array.isArray(data.education) ? data.education : [];
+
+    setVisible(section, expList.length > 0 || eduList.length > 0);
+    setVisible(expCol, expList.length > 0);
+    setVisible(eduCol, eduList.length > 0);
+    if (timelineGrid) {
+      timelineGrid.classList.toggle('is-single-col', !(expList.length > 0 && eduList.length > 0));
+    }
 
     if (expEl) {
-      expEl.innerHTML = (data.experience || []).map(e => {
+      expEl.innerHTML = expList.map(e => {
         // Safe technology parsing: handle array, comma-separated string, or null
         const techs = Array.isArray(e.technologies)
           ? e.technologies
@@ -806,7 +950,7 @@
     }
 
     if (eduEl) {
-      eduEl.innerHTML = (data.education || []).map(e => {
+      eduEl.innerHTML = eduList.map(e => {
         const instName = e.institution || e.college || 'Institution';
         const initial = (instName.trim()[0] || 'E').toUpperCase();
         const hasImage = !!(e.image || e.logo);
@@ -840,10 +984,16 @@
 
   /* ── Certificates ─────────────────────────────────────────── */
   function renderCertificates() {
+    const section = document.getElementById('certificates');
     const grid = document.getElementById('certificatesGrid');
-    if (!grid) return;
+    const certList = Array.isArray(data.certificates) ? data.certificates : [];
+    setVisible(section, certList.length > 0);
+    if (!grid || certList.length === 0) {
+      if (grid) grid.innerHTML = '';
+      return;
+    }
 
-    grid.innerHTML = (data.certificates || []).map(c => {
+    grid.innerHTML = certList.map(c => {
       const hasImage = !!c.image;
       return `
         <div class="cert-card reveal ${hasImage ? 'has-cert-image' : ''}" data-id="${c.id}">
@@ -1036,10 +1186,16 @@
 
   /* ── Achievements ─────────────────────────────────────────── */
   function renderAchievements() {
+    const section = document.getElementById('achievements');
     const grid = document.getElementById('achievementsGrid');
-    if (!grid) return;
+    const achList = Array.isArray(data.achievements) ? data.achievements : [];
+    setVisible(section, achList.length > 0);
+    if (!grid || achList.length === 0) {
+      if (grid) grid.innerHTML = '';
+      return;
+    }
 
-    grid.innerHTML = (data.achievements || []).map(a => {
+    grid.innerHTML = achList.map(a => {
       const hasImage = !!a.image;
       return `
         <div class="achievement-card reveal ${hasImage ? 'has-achieve-image' : ''}">
@@ -1065,19 +1221,52 @@
   }
 
   /* ── Contact ──────────────────────────────────────────────── */
+  function updateContactCardVisibility() {
+    const p = data.profile || {};
+    const socials = data.socialLinks || {};
+    const hasSocial = Object.entries(socials).some(([k, val]) => (k === 'custom' ? (Array.isArray(val) && val.length > 0) : !!val));
+    const hasDetails = !!(p.email || p.phone || p.location || hasSocial);
+    const infoCard = document.getElementById('contactInfoCard');
+    const grid = document.querySelector('#contact .contact-grid');
+    setVisible(infoCard, hasDetails);
+    if (grid) grid.classList.toggle('is-form-only', !hasDetails);
+  }
+
   function renderContact() {
     const p = data.profile || {};
-    const email = p.email || 'contact@zonerox.tech';
-    const googleEmail = p.googleEmail || p.email || 'contact@zonerox.tech';
-    setText('contactEmail', email);
-    setText('contactPhone', p.phone || '+91-XXXXXXXXXX');
-    setText('contactLocation', p.location || 'India');
+    const email = (p.email || '').trim();
+    const googleEmail = (p.googleEmail || p.email || '').trim();
+    const phone = (p.phone || '').trim();
+    const location = (p.location || '').trim();
 
-    // Update Direct Email button for Gmail / Mail App
-    const directBtn = document.getElementById('directEmailBtn');
-    if (directBtn) {
-      directBtn.href = `mailto:${encodeURIComponent(googleEmail)}?subject=${encodeURIComponent('Inquiry for ' + (p.name || 'Magendraprakash S'))}`;
+    setText('contactEmail', email);
+    setVisible('contactEmailRow', !!email, 'flex');
+    setText('contactPhone', phone);
+    setVisible('contactPhoneRow', !!phone, 'flex');
+    setText('contactLocation', location);
+    setVisible('contactLocationRow', !!location, 'flex');
+    setVisible('contactDetailsList', !!(email || phone || location), 'flex');
+
+    const submitBtnText = document.getElementById('contactSubmitBtnText');
+    if (submitBtnText) {
+      submitBtnText.textContent = googleEmail ? 'Send Message to My Email' : 'Send Message';
     }
+
+    // Update Direct Email button only when owner email is configured
+    const directBtn = document.getElementById('directEmailBtn');
+    const directDivider = document.getElementById('directEmailDivider');
+    if (directBtn) {
+      if (googleEmail) {
+        directBtn.href = `mailto:${encodeURIComponent(googleEmail)}?subject=${encodeURIComponent('Portfolio Inquiry' + (p.name ? ' for ' + p.name : ''))}`;
+        setVisible(directBtn, true, 'inline-flex');
+        setVisible(directDivider, true);
+      } else {
+        directBtn.href = '#';
+        setVisible(directBtn, false);
+        setVisible(directDivider, false);
+      }
+    }
+    updateContactCardVisibility();
   }
 
   /* ── Social Links ─────────────────────────────────────────── */
@@ -1115,16 +1304,17 @@
     const footerEl = document.getElementById('footerSocial');
     if (socialEl) socialEl.innerHTML = html;
     if (footerEl) footerEl.innerHTML = html;
+    updateContactCardVisibility();
   }
 
   /* ── Status Badge ─────────────────────────────────────────── */
   function renderStatus() {
     const badge = document.getElementById('statusBadge');
     if (!badge) return;
-    if (data.profile.statusActive !== false) {
+    if (data.profile.statusActive === true && data.profile.status) {
       badge.style.display = 'inline-flex';
       const textEl = badge.querySelector('.status-text');
-      if (textEl) textEl.textContent = data.profile.status || 'Available for Projects';
+      if (textEl) textEl.textContent = data.profile.status;
     } else {
       badge.style.display = 'none';
     }
@@ -1132,47 +1322,83 @@
 
   /* ── SEO ───────────────────────────────────────────────────── */
   function updateSEO() {
-    const seo = data.seo;
-    if (seo.title) document.title = seo.title;
-    
+    const seo = data.seo || {};
+    const p = data.profile || {};
+    const titleStr = seo.title || (p.name && p.title ? `${p.name} | ${p.title}` : (p.name || p.title || 'Portfolio'));
+    document.title = titleStr;
+
     const desc = document.querySelector('meta[name="description"]');
-    if (desc && seo.description) desc.setAttribute('content', seo.description);
-    
+    if (desc) desc.setAttribute('content', seo.description || p.bio || '');
+
+    const keywords = document.querySelector('meta[name="keywords"]');
+    if (keywords) keywords.setAttribute('content', seo.keywords || '');
+
     const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) ogTitle.setAttribute('content', seo.title || data.profile.name);
-    
+    if (ogTitle) ogTitle.setAttribute('content', titleStr);
+
     const ogDesc = document.querySelector('meta[property="og:description"]');
-    if (ogDesc) ogDesc.setAttribute('content', seo.description || '');
+    if (ogDesc) ogDesc.setAttribute('content', seo.description || p.bio || '');
+
+    const ldEl = document.getElementById('seoJsonLd');
+    if (ldEl) {
+      try {
+        ldEl.textContent = JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'Person',
+          name: p.name || '',
+          jobTitle: p.title || '',
+          ...(p.company ? { worksFor: { '@type': 'Organization', name: p.company } } : {}),
+          url: '',
+          sameAs: []
+        });
+      } catch (e) {}
+    }
   }
 
   /* ── Typing Effect ────────────────────────────────────────── */
+  let _typingTimerId = null;
   function setupTypingEffect() {
     const el = document.getElementById('typingText');
-    const texts = data.profile.typingTexts || ['AI Builder', 'Full Stack Developer', 'Entrepreneur', 'Tech Innovator'];
+    if (!el) return;
+    if (_typingTimerId) {
+      clearTimeout(_typingTimerId);
+      _typingTimerId = null;
+    }
+    const texts = Array.isArray(data.profile.typingTexts) ? data.profile.typingTexts.filter(Boolean) : [];
+    if (texts.length === 0) {
+      el.textContent = '';
+      return;
+    }
     let textIndex = 0, charIndex = 0, isDeleting = false;
 
     function type() {
-      const current = texts[textIndex];
+      const currentTexts = Array.isArray(data.profile.typingTexts) ? data.profile.typingTexts.filter(Boolean) : [];
+      if (currentTexts.length === 0) {
+        el.textContent = '';
+        return;
+      }
+      if (textIndex >= currentTexts.length) textIndex = 0;
+      const current = currentTexts[textIndex];
       if (isDeleting) {
-        el.textContent = current.substring(0, charIndex - 1);
-        charIndex--;
+        el.textContent = current.substring(0, Math.max(0, charIndex - 1));
+        charIndex = Math.max(0, charIndex - 1);
       } else {
-        el.textContent = current.substring(0, charIndex + 1);
-        charIndex++;
+        el.textContent = current.substring(0, Math.min(current.length, charIndex + 1));
+        charIndex = Math.min(current.length, charIndex + 1);
       }
 
       let speed = isDeleting ? 50 : 100;
 
-      if (!isDeleting && charIndex === current.length) {
+      if (!isDeleting && charIndex >= current.length) {
         speed = 2000;
         isDeleting = true;
       } else if (isDeleting && charIndex === 0) {
         isDeleting = false;
-        textIndex = (textIndex + 1) % texts.length;
+        textIndex = (textIndex + 1) % currentTexts.length;
         speed = 500;
       }
 
-      setTimeout(type, speed);
+      _typingTimerId = setTimeout(type, speed);
     }
 
     type();
@@ -1389,45 +1615,47 @@
         return;
       }
 
-      // Target Google email (custom configured or profile email)
-      const targetGoogleEmail = (data.profile && (data.profile.googleEmail || data.profile.email)) || 'contact@zonerox.tech';
+      // Target Google email (custom configured or profile email — none by default)
+      const targetGoogleEmail = (data.profile && (data.profile.googleEmail || data.profile.email)) ? (data.profile.googleEmail || data.profile.email).trim() : '';
 
       // Set loading state on button
       if (submitBtn) {
         submitBtn.disabled = true;
-        if (submitBtnText) submitBtnText.innerHTML = '<span class="btn-spinner"></span> Sending to Google Email...';
+        if (submitBtnText) submitBtnText.innerHTML = `<span class="btn-spinner"></span> ${targetGoogleEmail ? 'Sending to Email...' : 'Sending Message...'}`;
       }
 
       let emailSent = false;
 
-      // 1. Deliver directly to Google Email (Gmail) via FormSubmit AJAX API
-      try {
-        const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(targetGoogleEmail)}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify({
-            name: name,
-            email: email,
-            _subject: `[Portfolio] ${subject} — from ${name}`,
-            message: message,
-            _replyto: email,
-            _template: 'table',
-            _captcha: 'false'
-          })
-        });
+      // 1. Deliver directly to Email via FormSubmit AJAX API if owner email is configured
+      if (targetGoogleEmail) {
+        try {
+          const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(targetGoogleEmail)}`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+              name: name,
+              email: email,
+              _subject: `[Portfolio] ${subject} — from ${name}`,
+              message: message,
+              _replyto: email,
+              _template: 'table',
+              _captcha: 'false'
+            })
+          });
 
-        if (response.ok) {
-          const resJson = await response.json();
-          if (resJson.success === 'true' || resJson.success === true || response.status === 200) {
-            emailSent = true;
-            console.log('✅ Message delivered to Google Email via FormSubmit');
+          if (response.ok) {
+            const resJson = await response.json();
+            if (resJson.success === 'true' || resJson.success === true || response.status === 200) {
+              emailSent = true;
+              console.log('✅ Message delivered to Google Email via FormSubmit');
+            }
           }
+        } catch (err) {
+          console.warn('FormSubmit send attempt notice:', err);
         }
-      } catch (err) {
-        console.warn('FormSubmit send attempt notice:', err);
       }
 
       // 2. Save message to Local Storage (admin fallback)
@@ -1449,15 +1677,15 @@
       // Reset loading state
       if (submitBtn) {
         submitBtn.disabled = false;
-        if (submitBtnText) submitBtnText.textContent = 'Send Message to My Email';
+        if (submitBtnText) submitBtnText.textContent = targetGoogleEmail ? 'Send Message to My Email' : 'Send Message';
       }
 
       form.reset();
 
       if (emailSent) {
-        showToast('Message sent directly to Google Email! 🚀✉️', 'success');
+        showToast('Message sent directly to email! 🚀✉️', 'success');
       } else {
-        showToast('Message submitted & delivered to Google Email! 🎉', 'success');
+        showToast('Message submitted to portfolio inbox! 🎉', 'success');
       }
     });
   }

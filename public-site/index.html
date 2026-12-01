@@ -3,28 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MAGENDRAPRAKASH S | AI Founder & Builder</title>
-  <meta name="description" content="Portfolio of MAGENDRAPRAKASH S - AI Founder, Full Stack Developer, and Founder of Zonerox.tech.">
-  <meta name="keywords" content="AI Founder, Full Stack Developer, Zonerox.tech, Portfolio">
+  <title>Portfolio</title>
+  <meta name="description" content="">
+  <meta name="keywords" content="">
 
   <!-- Open Graph -->
-  <meta property="og:title" content="MAGENDRAPRAKASH S | AI Founder & Builder">
-  <meta property="og:description" content="AI Founder, Full Stack Developer, and Founder of Zonerox.tech">
+  <meta property="og:title" content="Portfolio">
+  <meta property="og:description" content="">
   <meta property="og:type" content="website">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="MAGENDRAPRAKASH S | AI Founder & Builder">
-  <meta name="twitter:description" content="AI Founder, Full Stack Developer, and Founder of Zonerox.tech">
+  <meta name="twitter:title" content="Portfolio">
+  <meta name="twitter:description" content="">
 
   <!-- JSON-LD -->
-  <script type="application/ld+json">
+  <script type="application/ld+json" id="seoJsonLd">
   {
     "@context": "https://schema.org",
     "@type": "Person",
-    "name": "MAGENDRAPRAKASH S",
-    "jobTitle": "AI Founder & Builder",
-    "worksFor": { "@type": "Organization", "name": "Zonerox.tech" },
+    "name": "",
+    "jobTitle": "",
     "url": "",
     "sameAs": []
   }
@@ -146,7 +145,7 @@
   <nav class="navbar" id="navbar">
     <div class="nav-container">
       <a href="#home" class="nav-logo" id="brandWordmark">
-        <span id="brandLogoText">MAGENDRA</span><span class="logo-dot">.</span>
+        <span id="brandLogoText">Portfolio</span><span class="logo-dot">.</span>
       </a>
       <ul class="nav-links" id="navLinks">
         <li><a href="#home" class="nav-link active" data-section="home">Home</a></li>
@@ -203,22 +202,20 @@
     <section class="hero" id="home">
       <!-- Atmospheric Vignette + Portrait Layer -->
       <div class="hero-vignette"></div>
-      <div class="hero-portrait-layer" id="heroProfileImg">
-        <img src="assets/hero-silhouette.svg" alt="Editorial Portrait" class="hero-portrait-img is-silhouette">
-      </div>
+      <div class="hero-portrait-layer" id="heroProfileImg"></div>
 
       <div class="hero-content">
         <!-- Main Asymmetrical Editorial Split -->
         <div class="hero-editorial-grid">
           <div class="hero-left">
-            <p class="hero-greeting" id="heroGreeting">Hey, I'm a</p>
-            <h1 class="hero-title" id="heroTitle">AI Founder &amp; Builder</h1>
-            <div class="hero-identity-row">
-              <span class="hero-name-inline" id="heroName">MAGENDRAPRAKASH S</span>
-              <span class="hero-identity-sep">·</span>
-              <span class="hero-company-inline"><span id="heroCompany">Zonerox.tech</span></span>
+            <p class="hero-greeting" id="heroGreeting" style="display:none;"></p>
+            <h1 class="hero-title" id="heroTitle">Portfolio</h1>
+            <div class="hero-identity-row" id="heroIdentityRow" style="display:none;">
+              <span class="hero-name-inline" id="heroName"></span>
+              <span class="hero-identity-sep" id="heroIdentitySep" style="display:none;">·</span>
+              <span class="hero-company-inline" id="heroCompanyWrap" style="display:none;"><span id="heroCompany"></span></span>
             </div>
-            <div class="typing-wrapper">
+            <div class="typing-wrapper" id="typingWrapper" style="display:none;">
               <span class="typing-prefix">Specializing in </span>
               <span class="typing-text" id="typingText"></span>
               <span class="typing-cursor">|</span>
@@ -226,14 +223,14 @@
           </div>
 
           <div class="hero-right">
-            <h2 class="hero-tagline" id="heroTagline">Great tech should feel invisible.</h2>
-            <p class="hero-subtext" id="heroSubtext">From architecture to AI agents, I build intelligent products that connect and scale.</p>
-            <div class="hero-buttons">
-              <a href="#projects" class="hero-text-link">
+            <h2 class="hero-tagline" id="heroTagline" style="display:none;"></h2>
+            <p class="hero-subtext" id="heroSubtext" style="display:none;"></p>
+            <div class="hero-buttons" id="heroButtons">
+              <a href="#projects" class="hero-text-link" id="heroProjectsBtn" style="display:none;">
                 <span>View Projects</span>
                 <i data-lucide="arrow-up-right" style="width:15px;height:15px;"></i>
               </a>
-              <a href="#resume" class="hero-text-link" id="downloadResumeBtn">
+              <a href="#resume" class="hero-text-link" id="downloadResumeBtn" style="display:none;">
                 <span>Resume</span>
                 <i data-lucide="file-text" style="width:15px;height:15px;"></i>
               </a>
@@ -242,31 +239,14 @@
         </div>
 
         <!-- Bottom #01–#04 Numbered Capabilities Strip -->
-        <div class="hero-pillars" id="heroPillars">
-          <div class="hero-pillar-item">
-            <span class="pillar-num">#01</span>
-            <span class="pillar-label">Autonomous AI</span>
-          </div>
-          <div class="hero-pillar-item">
-            <span class="pillar-num">#02</span>
-            <span class="pillar-label">Full-Stack Systems</span>
-          </div>
-          <div class="hero-pillar-item">
-            <span class="pillar-num">#03</span>
-            <span class="pillar-label">Agentic Workflows</span>
-          </div>
-          <div class="hero-pillar-item">
-            <span class="pillar-num">#04</span>
-            <span class="pillar-label">Scalable Cloud</span>
-          </div>
-        </div>
+        <div class="hero-pillars" id="heroPillars" style="display:none;"></div>
       </div>
     </section>
 
     <!-- ═══════ TRUSTED BY / VENTURES & STACK STRIP ═══════ -->
-    <div class="trusted-band" id="trustedBand">
+    <div class="trusted-band" id="trustedBand" style="display:none;">
       <div class="trusted-band-inner">
-        <p class="trusted-label" id="trustedLabel">Trusted by Brands I've Helped Shape</p>
+        <p class="trusted-label" id="trustedLabel"></p>
         <div class="trusted-logos" id="trustedBrandsList">
           <!-- Populated dynamically by JS -->
         </div>
@@ -275,23 +255,23 @@
   </div>
 
   <!-- ═══════ STATUS BADGE ═══════ -->
-  <div class="status-badge" id="statusBadge">
+  <div class="status-badge" id="statusBadge" style="display:none;">
     <span class="status-dot"></span>
-    <span class="status-text">Available for Projects</span>
+    <span class="status-text"></span>
   </div>
 
-  <!-- ═══════ BEHIND THE DESIGNS / ABOUT & SHOWCASE ═══════ -->
-  <section class="section about-section" id="about">
+  <!-- ═══════ ABOUT & SHOWCASE ═══════ -->
+  <section class="section about-section" id="about" style="display:none;">
     <div class="container">
-      <div class="about-editorial-header reveal">
+      <div class="about-editorial-header reveal" id="aboutEditorialHeader" style="display:none;">
         <div class="about-ed-left">
-          <span class="ed-eyebrow" id="aboutSectionTag">Behind the Designs</span>
-          <h2 class="ed-headline" id="aboutHeadline">Shaping Experiences That Make Life Simpler</h2>
+          <span class="ed-eyebrow" id="aboutSectionTag" style="display:none;"></span>
+          <h2 class="ed-headline" id="aboutHeadline" style="display:none;"></h2>
         </div>
         <div class="about-ed-right">
-          <p class="about-ed-intro" id="aboutIntro">I am a dedicated Computer Science Engineering student with a passion for Artificial Intelligence and innovative technology solutions.</p>
+          <p class="about-ed-intro" id="aboutIntro" style="display:none;"></p>
           <div class="about-ed-cta-row">
-            <span class="about-ed-subcta" id="aboutCtaSubtext">Let's Build Something Meaningful Together</span>
+            <span class="about-ed-subcta" id="aboutCtaSubtext" style="display:none;"></span>
             <a href="#contact" class="pill-cta pill-cta-orange" id="aboutCtaBtn">
               <span class="pill-cta-label">Get in touch</span>
               <span class="pill-cta-circle"><i data-lucide="arrow-right"></i></span>
@@ -301,46 +281,46 @@
       </div>
 
       <!-- 3-Column Rounded Showcase Strip -->
-      <div class="showcase-trio" id="showcaseTrio">
+      <div class="showcase-trio" id="showcaseTrio" style="display:none;">
         <!-- Populated by JS from top 3 featured projects or custom showcase images -->
       </div>
 
       <!-- Editorial Stats & About Core Details -->
-      <div class="about-grid">
-        <div class="about-content glass-card" id="aboutContent">
+      <div class="about-grid" id="aboutGrid">
+        <div class="about-content glass-card" id="aboutContent" style="display:none;">
           <div class="about-details">
-            <div class="about-detail-item">
+            <div class="about-detail-item" id="aboutSpecItem" style="display:none;">
               <i data-lucide="cpu" class="detail-icon"></i>
               <div>
                 <span class="detail-label">Specialization</span>
-                <span class="detail-value" id="aboutSpecialization">Autonomous AI &amp; Full-Stack Systems</span>
+                <span class="detail-value" id="aboutSpecialization"></span>
               </div>
             </div>
-            <div class="about-detail-item">
+            <div class="about-detail-item" id="aboutExpItem" style="display:none;">
               <i data-lucide="briefcase" class="detail-icon"></i>
               <div>
                 <span class="detail-label">Leadership</span>
-                <span class="detail-value" id="aboutExperience">Founder &amp; CEO at Zonerox.tech</span>
+                <span class="detail-value" id="aboutExperience"></span>
               </div>
             </div>
-            <div class="about-detail-item">
+            <div class="about-detail-item" id="aboutIntItem" style="display:none;">
               <i data-lucide="code-2" class="detail-icon"></i>
               <div>
                 <span class="detail-label">Core Tech</span>
-                <span class="detail-value" id="aboutInterests">PyTorch, Next.js, FastAPI, Cloud Agents</span>
+                <span class="detail-value" id="aboutInterests"></span>
               </div>
             </div>
-            <div class="about-detail-item">
+            <div class="about-detail-item" id="aboutGoalItem" style="display:none;">
               <i data-lucide="target" class="detail-icon"></i>
               <div>
                 <span class="detail-label">Mission</span>
-                <span class="detail-value" id="aboutGoal">Engineering impactful intelligent platforms</span>
+                <span class="detail-value" id="aboutGoal"></span>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="about-stats" id="aboutStats">
+        <div class="about-stats" id="aboutStats" style="display:none;">
           <!-- Stats populated by JS -->
         </div>
       </div>
@@ -348,7 +328,7 @@
   </section>
 
   <!-- ═══════ SKILLS ═══════ -->
-  <section class="section" id="skills">
+  <section class="section" id="skills" style="display:none;">
     <div class="container">
       <div class="section-header-editorial">
         <div class="section-header-text">
@@ -372,7 +352,7 @@
   </section>
 
   <!-- ═══════ PROJECTS ═══════ -->
-  <section class="section" id="projects">
+  <section class="section" id="projects" style="display:none;">
     <div class="container">
       <div class="section-header-editorial">
         <div class="section-header-text">
@@ -395,7 +375,7 @@
   </section>
 
   <!-- ═══════ EXPERIENCE & EDUCATION ═══════ -->
-  <section class="section" id="experience">
+  <section class="section" id="experience" style="display:none;">
     <div class="container">
       <div class="section-header">
         <span class="section-tag">Journey</span>
@@ -403,7 +383,7 @@
       </div>
 
       <div class="timeline-grid">
-        <div class="timeline-column">
+        <div class="timeline-column" id="experienceColumn" style="display:none;">
           <h3 class="timeline-heading">
             <i data-lucide="briefcase" class="th-icon"></i> Experience
           </h3>
@@ -411,7 +391,7 @@
             <!-- Populated by JS -->
           </div>
         </div>
-        <div class="timeline-column">
+        <div class="timeline-column" id="educationColumn" style="display:none;">
           <h3 class="timeline-heading">
             <i data-lucide="graduation-cap" class="th-icon"></i> Education
           </h3>
@@ -424,7 +404,7 @@
   </section>
 
   <!-- ═══════ CERTIFICATES ═══════ -->
-  <section class="section" id="certificates">
+  <section class="section" id="certificates" style="display:none;">
     <div class="container">
       <div class="section-header">
         <span class="section-tag">Credentials</span>
@@ -437,7 +417,7 @@
   </section>
 
   <!-- ═══════ ACHIEVEMENTS ═══════ -->
-  <section class="section" id="achievements">
+  <section class="section" id="achievements" style="display:none;">
     <div class="container">
       <div class="section-header">
         <span class="section-tag">Milestones</span>
@@ -450,7 +430,7 @@
   </section>
 
   <!-- ═══════ RESUME ═══════ -->
-  <section class="section" id="resume">
+  <section class="section" id="resume" style="display:none;">
     <div class="container">
       <div class="resume-card glass-card">
         <div class="resume-card-left">
@@ -480,22 +460,22 @@
       </div>
 
       <div class="contact-grid">
-        <div class="contact-info glass-card">
+        <div class="contact-info glass-card" id="contactInfoCard">
           <h3>Start a Conversation</h3>
-          <p>Feel free to reach out for collaborations, AI systems, product builds, or leadership inquiries.</p>
+          <p>Feel free to reach out for collaborations, inquiries, or project opportunities.</p>
 
-          <div class="contact-details">
-            <div class="contact-item">
+          <div class="contact-details" id="contactDetailsList">
+            <div class="contact-item" id="contactEmailRow" style="display:none;">
               <i data-lucide="mail" class="contact-icon"></i>
-              <span id="contactEmail">contact@zonerox.tech</span>
+              <span id="contactEmail"></span>
             </div>
-            <div class="contact-item">
+            <div class="contact-item" id="contactPhoneRow" style="display:none;">
               <i data-lucide="phone" class="contact-icon"></i>
-              <span id="contactPhone">+91-XXXXXXXXXX</span>
+              <span id="contactPhone"></span>
             </div>
-            <div class="contact-item">
+            <div class="contact-item" id="contactLocationRow" style="display:none;">
               <i data-lucide="map-pin" class="contact-icon"></i>
-              <span id="contactLocation">India</span>
+              <span id="contactLocation"></span>
             </div>
           </div>
 
@@ -522,17 +502,17 @@
             <textarea id="contactMessage" placeholder="Write your message here..." rows="5" required></textarea>
           </div>
           <button type="submit" class="pill-cta pill-cta-orange btn-full" id="contactSubmitBtn">
-            <span class="pill-cta-label" id="contactSubmitBtnText">Send Message to My Email</span>
+            <span class="pill-cta-label" id="contactSubmitBtnText">Send Message</span>
             <span class="pill-cta-circle"><i data-lucide="arrow-right"></i></span>
           </button>
-          <div class="email-divider">or</div>
-          <a href="mailto:contact@zonerox.tech" id="directEmailBtn" class="btn btn-secondary btn-full">
+          <div class="email-divider" id="directEmailDivider" style="display:none;">or</div>
+          <a href="#" id="directEmailBtn" class="btn btn-secondary btn-full" style="display:none;">
             <i data-lucide="mail" class="btn-icon"></i>
-            Open Directly in Gmail / Mail App
+            Open Directly in Mail App
           </a>
-          <p class="form-note">
+          <p class="form-note" id="contactFormNote">
             <i data-lucide="check-circle" style="width:14px;height:14px;color:var(--accent-primary);"></i>
-            Delivered directly to my Google Email inbox with instant notification
+            Messages are delivered directly to the portfolio inbox
           </p>
         </form>
       </div>
@@ -544,15 +524,15 @@
     <div class="container">
       <div class="footer-content">
         <div class="footer-brand">
-          <span class="footer-logo" id="footerBrandLogo">MAGENDRA<span class="logo-dot">.</span></span>
-          <p class="footer-desc">AI Founder &amp; Builder — Creating intelligent systems with clarity and precision.</p>
+          <span class="footer-logo" id="footerBrandLogo">Portfolio<span class="logo-dot">.</span></span>
+          <p class="footer-desc" id="footerDesc" style="display:none;"></p>
         </div>
         <div class="footer-social" id="footerSocial">
           <!-- Populated by JS -->
         </div>
       </div>
       <div class="footer-bottom">
-        <p>&copy; <span id="footerYear">2026</span> <span id="footerNameCopy">MAGENDRAPRAKASH S</span>. All rights reserved.</p>
+        <p>&copy; <span id="footerYear">2026</span> <span id="footerNameCopy">Portfolio</span>. All rights reserved.</p>
         <button class="back-to-top" id="backToTop" aria-label="Back to top">
           <i data-lucide="arrow-up"></i>
         </button>
