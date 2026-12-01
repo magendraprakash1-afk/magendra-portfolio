@@ -15,9 +15,14 @@ function getDefaultData() {
   return {
     profile: {
       name: 'MAGENDRAPRAKASH S',
+      brandName: 'MAGENDRA.',
+      greeting: "Hey, I'm a",
       title: 'AI Founder & Builder',
       company: 'Zonerox.tech',
       companyRole: 'Founder',
+      heroTagline: 'Great tech should feel invisible.',
+      heroSubtext: 'From architecture to AI agents, I build intelligent products that connect and scale.',
+      ctaLabel: 'Get in touch',
       bio: 'Passionate AI Founder and Full Stack Developer with a vision to build intelligent systems that transform industries. With a strong foundation in Computer Science and a drive for innovation, I specialize in creating cutting-edge AI solutions and scalable web applications.',
       location: 'India',
       email: 'contact@zonerox.tech',
@@ -28,9 +33,21 @@ function getDefaultData() {
       profileImage: '',
       resumeUrl: '',
       typingTexts: ['AI Builder', 'Full Stack Developer', 'Entrepreneur', 'Tech Innovator'],
-      heroCards: ['AI Founder', 'Developer', 'Innovation', 'Projects']
+      heroCards: ['Autonomous AI', 'Full-Stack Systems', 'Agentic Workflows', 'Scalable Cloud']
     },
     about: {
+      sectionTag: 'Behind the Designs',
+      headline: 'Shaping Experiences That Make Life Simpler',
+      ctaSubtext: "Let's Build Something Meaningful Together",
+      trustedLabel: "Trusted by Brands I've Helped Shape",
+      trustedBrands: [
+        { name: 'Zonerox.tech', icon: 'ring' },
+        { name: 'AI Innovation Lab', icon: 'hourglass' },
+        { name: 'Open Source AI', icon: 'halfcircle' },
+        { name: 'Cloud Systems', icon: 'circles' }
+      ],
+      showcaseMode: 'projects',
+      showcaseImages: ['', '', ''],
       introduction: 'I am a dedicated Computer Science Engineering student with a passion for Artificial Intelligence and innovative technology solutions. As the founder of Zonerox.tech, I lead the development of AI-powered platforms that address real-world challenges.',
       experience: 'Founder & CEO at Zonerox.tech, building AI-driven technology solutions and leading a team of developers and designers.',
       interests: 'Artificial Intelligence, Machine Learning, Web Development, Startups, Open Source, Cloud Computing',
@@ -61,8 +78,13 @@ function getDefaultData() {
       {
         id: 1,
         title: 'Zonerox.tech AI Platform',
+        shortDescription: 'Next-generation AI platform and smart developer ecosystem.',
         description: 'Next-generation AI platform and developer ecosystem delivering smart agent workflows, automation pipelines, and modern web integrations.',
-        image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=60',
+        image: 'assets/projects/ai-platform.svg',
+        additionalImages: [],
+        videoUrl: '',
+        videoPoster: '',
+        isFeatured: true,
         technologies: ['Next.js', 'Python', 'TensorFlow', 'Supabase', 'TailwindCSS'],
         githubUrl: 'https://github.com/magendraprakash1-afk',
         liveUrl: 'https://zonerox.tech',
@@ -73,8 +95,13 @@ function getDefaultData() {
       {
         id: 2,
         title: 'Intelligent AI Agent System',
+        shortDescription: 'Multi-agent orchestration architecture with dynamic task planning.',
         description: 'Multi-agent orchestration architecture capable of autonomous reasoning, real-time code execution, and dynamic task planning.',
-        image: 'https://images.unsplash.com/photo-1677442136019-21780efad99a?w=800&auto=format&fit=crop&q=60',
+        image: 'assets/projects/agent-system.svg',
+        additionalImages: [],
+        videoUrl: '',
+        videoPoster: '',
+        isFeatured: true,
         technologies: ['Python', 'FastAPI', 'PyTorch', 'LangChain', 'PostgreSQL'],
         githubUrl: 'https://github.com/magendraprakash1-afk',
         liveUrl: '#',
@@ -85,8 +112,13 @@ function getDefaultData() {
       {
         id: 3,
         title: 'Cloud-Powered SaaS Dashboard',
+        shortDescription: 'Full-stack responsive analytics dashboard with real-time state management.',
         description: 'Full-stack responsive analytics dashboard with real-time state management, secure OAuth/JWT authentication, and glassmorphic UI.',
-        image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=60',
+        image: 'assets/projects/saas-dashboard.svg',
+        additionalImages: [],
+        videoUrl: '',
+        videoPoster: '',
+        isFeatured: true,
         technologies: ['React', 'Node.js', 'Supabase', 'Chart.js', 'CSS Glass'],
         githubUrl: 'https://github.com/magendraprakash1-afk',
         liveUrl: '#',
@@ -97,8 +129,13 @@ function getDefaultData() {
       {
         id: 4,
         title: 'Smart Mobile Task & AI Assistant',
+        shortDescription: 'Cross-platform mobile application with NLP voice actions.',
         description: 'Cross-platform mobile application featuring smart NLP voice actions, real-time sync, and intelligent notifications.',
-        image: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&auto=format&fit=crop&q=60',
+        image: 'assets/projects/mobile-assistant.svg',
+        additionalImages: [],
+        videoUrl: '',
+        videoPoster: '',
+        isFeatured: false,
         technologies: ['React Native', 'JavaScript', 'REST APIs', 'Firebase'],
         githubUrl: 'https://github.com/magendraprakash1-afk',
         liveUrl: '#',
@@ -117,6 +154,7 @@ function getDefaultData() {
         description: 'Leading vision, technical architecture, and product development of AI-driven technology solutions, scalable platforms, and intelligent developer tools.',
         technologies: ['AI / ML', 'Full Stack', 'Next.js', 'Python', 'Supabase', 'Cloud Architecture'],
         location: 'India',
+        image: 'assets/experience/zonerox-logo.svg',
         order: 1
       },
       {
@@ -128,6 +166,7 @@ function getDefaultData() {
         description: 'Developed and deployed high-performance web applications, machine learning model APIs, and modern responsive user interfaces with interactive design.',
         technologies: ['React.js', 'FastAPI', 'Node.js', 'PostgreSQL', 'Docker'],
         location: 'India',
+        image: 'assets/experience/innovation-lab.svg',
         order: 2
       }
     ],
@@ -163,7 +202,7 @@ function getDefaultData() {
         date: '2024',
         credentialId: 'DL-AI-2024-001',
         credentialUrl: 'https://coursera.org',
-        image: '',
+        image: 'assets/certificates/ai-deeplearning.svg',
         order: 1
       },
       {
@@ -173,7 +212,7 @@ function getDefaultData() {
         date: '2023',
         credentialId: 'META-FS-84920',
         credentialUrl: 'https://coursera.org',
-        image: '',
+        image: 'assets/certificates/meta-fullstack.svg',
         order: 2
       },
       {
@@ -183,7 +222,7 @@ function getDefaultData() {
         date: '2024',
         credentialId: 'GCP-CA-9921',
         credentialUrl: 'https://cloud.google.com',
-        image: '',
+        image: 'assets/certificates/google-cloud.svg',
         order: 3
       },
       {
@@ -193,7 +232,7 @@ function getDefaultData() {
         date: '2023',
         credentialId: 'UC-ML-PY-771',
         credentialUrl: 'https://udemy.com',
-        image: '',
+        image: 'assets/certificates/python-ml.svg',
         order: 4
       }
     ],
@@ -205,6 +244,7 @@ function getDefaultData() {
         category: 'Entrepreneurship',
         date: '2024',
         icon: '🚀',
+        image: 'assets/achievements/zonerox-founder.svg',
         order: 1
       },
       {
@@ -214,6 +254,7 @@ function getDefaultData() {
         category: 'Hackathon',
         date: '2024',
         icon: '🥇',
+        image: 'assets/achievements/hackathon-winner.svg',
         order: 2
       },
       {
@@ -223,6 +264,7 @@ function getDefaultData() {
         category: 'National Competition',
         date: '2023',
         icon: '🏆',
+        image: 'assets/achievements/excellence-award.svg',
         order: 3
       },
       {
@@ -232,6 +274,7 @@ function getDefaultData() {
         category: 'Community',
         date: '2023 — 2024',
         icon: '🌟',
+        image: '',
         order: 4
       }
     ],
@@ -255,20 +298,65 @@ function getDefaultData() {
   };
 }
 
+const DESIGN_VERSION = '2.0-blaze-editorial';
+
+const THEMES = [
+  // ── Editorial & Dark Themes ──
+  { id: 'blaze-orange-editorial', name: 'Blaze Orange Editorial', category: 'Editorial & Bold', preview: '#ff5500', mode: 'dark' },
+  { id: 'ocean-blue-cyan', name: 'Ocean Blue & Cyan', category: 'Vibrant & Neon', preview: '#00f2fe', mode: 'dark' },
+  { id: 'neon-blue-violet', name: 'Neon Blue & Violet', category: 'Cyberpunk', preview: '#a855f7', mode: 'dark' },
+  { id: 'emerald-teal', name: 'Emerald & Teal', category: 'Vibrant & Neon', preview: '#00ff88', mode: 'dark' },
+  { id: 'sunset-orange-coral', name: 'Sunset Orange & Coral', category: 'Warm & Energetic', preview: '#ff6b4a', mode: 'dark' },
+  { id: 'purple-pink', name: 'Purple & Pink', category: 'Neon Glamour', preview: '#ec4899', mode: 'dark' },
+  { id: 'aurora-green-blue', name: 'Aurora Green & Blue', category: 'Cosmic Nature', preview: '#22d3ee', mode: 'dark' },
+  { id: 'royal-blue-gold', name: 'Royal Blue & Gold', category: 'Prestige & Luxury', preview: '#fbbf24', mode: 'dark' },
+  { id: 'custom-multicolor-gradient', name: 'Custom Multicolor Gradient', category: 'Dynamic & Cosmic', preview: '#06b6d4', mode: 'dark' },
+  // ── White & Light Themes ──
+  { id: 'ivory-blaze-light', name: 'Ivory & Blaze Editorial', category: 'White & Editorial', preview: '#ff5500', mode: 'light' },
+  { id: 'clean-white-minimal', name: 'Clean White & Slate', category: 'White & Minimal', preview: '#0284c7', mode: 'light' },
+  { id: 'pearl-cyan-light', name: 'Pearl White & Deep Cyan', category: 'White & Vibrant', preview: '#0891b2', mode: 'light' },
+  { id: 'emerald-mint-light', name: 'Emerald Mint & White', category: 'White & Fresh', preview: '#059669', mode: 'light' },
+  { id: 'lavender-violet-light', name: 'Lavender & Royal Purple', category: 'White & Elegant', preview: '#7c3aed', mode: 'light' },
+  { id: 'sunset-amber-light', name: 'Sunset Amber & Ivory', category: 'White & Warm', preview: '#d97706', mode: 'light' },
+  { id: 'rose-gold-light', name: 'Rose Gold & Snow', category: 'White & Luxe', preview: '#e11d48', mode: 'light' }
+];
+
+function normalizeTheme(theme) {
+  if (!theme) return 'blaze-orange-editorial';
+  const t = String(theme).toLowerCase().trim();
+  const ts = (typeof ThemeSystem !== 'undefined' ? ThemeSystem : (typeof window !== 'undefined' ? window.ThemeSystem : null));
+  const list = (ts && ts.STARTER_THEMES) ? ts.STARTER_THEMES : THEMES;
+  const found = list.find(item => item.id.toLowerCase() === t);
+  return found ? found.id : 'blaze-orange-editorial';
+}
+
 function getDefaultSettings() {
+  const ts = (typeof ThemeSystem !== 'undefined' ? ThemeSystem : (typeof window !== 'undefined' ? window.ThemeSystem : null));
+  const starter = (ts && ts.getStarterTheme)
+    ? ts.getStarterTheme('blaze-orange-editorial')
+    : null;
+  const defaultBgs = (ts && ts.getDefaultBackgrounds)
+    ? ts.getDefaultBackgrounds()
+    : {};
+
   return {
-    theme: 'dark',
-    primaryColor: '#00ff88',
-    secondaryColor: '#00d4ff',
-    glassOpacity: 0.08,
-    blurIntensity: 20,
-    borderRadius: 16,
-    shadowStrength: 0.3,
+    designVersion: DESIGN_VERSION,
+    theme: 'blaze-orange-editorial',
+    activeTheme: starter,
+    customThemes: [],
+    backgrounds: defaultBgs,
+    adminTheme: starter,
+    primaryColor: '#ff5500',
+    secondaryColor: '#ff7a33',
+    glassOpacity: 0.92,
+    blurIntensity: 18,
+    borderRadius: 24,
+    shadowStrength: 0.35,
     backgroundStyle: 'particles',
-    particleDensity: 80,
-    animationSpeed: 1,
-    fontFamily: 'Inter',
-    sectionSpacing: 100,
+    particleDensity: 28,
+    animationSpeed: 0.8,
+    fontFamily: 'Plus Jakarta Sans',
+    sectionSpacing: 96,
     animationIntensity: 'normal'
   };
 }
@@ -306,33 +394,139 @@ function mergeWithDefaults(target, source) {
   return output;
 }
 
+function deduplicateData(d) {
+  if (!d || typeof d !== 'object') return d;
+
+  // Deduplicate skills by lowercase trimmed name
+  if (Array.isArray(d.skills)) {
+    const seen = new Set();
+    d.skills = d.skills.filter(s => {
+      const k = String(s.name || s.id || '').toLowerCase().trim();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  // Deduplicate projects by lowercase trimmed title
+  if (Array.isArray(d.projects)) {
+    const seen = new Set();
+    d.projects = d.projects.filter(p => {
+      const k = String(p.title || p.id || '').toLowerCase().trim();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  // Deduplicate experience by organization + position
+  if (Array.isArray(d.experience)) {
+    const seen = new Set();
+    d.experience = d.experience.filter(e => {
+      const k = (String(e.organization || '') + '::' + String(e.position || '')).toLowerCase().trim();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  // Deduplicate education by institution + degree
+  if (Array.isArray(d.education)) {
+    const seen = new Set();
+    d.education = d.education.filter(e => {
+      const k = (String(e.institution || '') + '::' + String(e.degree || '')).toLowerCase().trim();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  // Deduplicate certificates by name + organization
+  if (Array.isArray(d.certificates)) {
+    const seen = new Set();
+    d.certificates = d.certificates.filter(c => {
+      const k = (String(c.name || '') + '::' + String(c.organization || '')).toLowerCase().trim();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  // Deduplicate achievements by title
+  if (Array.isArray(d.achievements)) {
+    const seen = new Set();
+    d.achievements = d.achievements.filter(a => {
+      const k = String(a.title || a.id || '').toLowerCase().trim();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  // Deduplicate about stats by label
+  if (d.about && Array.isArray(d.about.stats)) {
+    const seen = new Set();
+    d.about.stats = d.about.stats.filter(s => {
+      const k = String(s.label || '').toLowerCase().trim();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  return d;
+}
+
 function getPublishedData() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const fallback = getDefaultData();
-    return raw ? mergeWithDefaults(fallback, JSON.parse(raw)) : fallback;
-  } catch { return getDefaultData(); }
+    const data = raw ? mergeWithDefaults(fallback, JSON.parse(raw)) : fallback;
+    return deduplicateData(data);
+  } catch { return deduplicateData(getDefaultData()); }
 }
 
 function getDraftData() {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
     const fallback = getPublishedData();
-    return raw ? mergeWithDefaults(fallback, JSON.parse(raw)) : fallback;
+    const data = raw ? mergeWithDefaults(fallback, JSON.parse(raw)) : fallback;
+    return deduplicateData(data);
   } catch { return getPublishedData(); }
 }
 
+function _broadcastLiveSync(type, payload) {
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('portfolio_live_sync');
+      ch.postMessage({ type, ...payload, timestamp: Date.now() });
+      ch.close();
+    }
+  } catch (e) {}
+}
+
 function savePublishedData(data) {
-  const normalized = mergeWithDefaults(getDefaultData(), data || {});
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+  const normalized = deduplicateData(mergeWithDefaults(getDefaultData(), data || {}));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+    localStorage.setItem('portfolio_published', 'true');
+    localStorage.setItem('portfolio_last_published', Date.now().toString());
+  } catch (e) {
+    console.warn('savePublishedData localStorage warning:', e);
+  }
+  _broadcastLiveSync('portfolio-data-updated', { data: normalized });
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') {
     window.dispatchEvent(new CustomEvent('portfolio-updated', { detail: normalized }));
   }
 }
 
 function saveDraftData(data) {
-  const normalized = mergeWithDefaults(getPublishedData(), data || {});
-  localStorage.setItem(DRAFT_KEY, JSON.stringify(normalized));
+  const normalized = deduplicateData(mergeWithDefaults(getPublishedData(), data || {}));
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(normalized));
+  } catch (e) {
+    console.warn('saveDraftData localStorage warning:', e);
+  }
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') {
     window.dispatchEvent(new CustomEvent('draft-updated', { detail: normalized }));
   }
@@ -361,14 +555,38 @@ function hasDraftChanges() {
 function getSettings() {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    return raw ? { ...getDefaultSettings(), ...JSON.parse(raw) } : getDefaultSettings();
+    const defaults = getDefaultSettings();
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    if (parsed.designVersion !== DESIGN_VERSION) {
+      const migrated = {
+        ...defaults,
+        customThemes: Array.isArray(parsed.customThemes) ? parsed.customThemes : [],
+        backgrounds: parsed.backgrounds && parsed.backgrounds.hero && parsed.backgrounds.hero.type && parsed.backgrounds.hero.type !== 'default'
+          ? { ...defaults.backgrounds, hero: parsed.backgrounds.hero }
+          : defaults.backgrounds,
+        designVersion: DESIGN_VERSION
+      };
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(migrated));
+        localStorage.setItem('portfolio-theme', 'dark');
+      } catch (e) {}
+      return migrated;
+    }
+    return { ...defaults, ...parsed };
   } catch { return getDefaultSettings(); }
 }
 
 function saveSettings(settings) {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  const payload = { ...settings, designVersion: DESIGN_VERSION };
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(payload));
+  } catch (e) {
+    console.warn('saveSettings localStorage warning:', e);
+  }
+  _broadcastLiveSync('settings-updated', { settings: payload });
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('settings-updated', { detail: settings }));
+    window.dispatchEvent(new CustomEvent('settings-updated', { detail: payload }));
   }
 }
 
@@ -416,6 +634,13 @@ function deleteMessage(id) {
  */
 function _getSupabase() {
   if (window._supabaseClient) return window._supabaseClient;
+  if (typeof window.getSupabaseClient === 'function') {
+    const client = window.getSupabaseClient();
+    if (client) {
+      window._supabaseClient = client;
+      return client;
+    }
+  }
   if (window.supabase && window.supabase.createClient) {
     const SUPABASE_URL = 'https://pmnqgrrevcmzqebowjtq.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtbnFncnJldmNtenFlYm93anRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0OTg3MDUsImV4cCI6MjEwMjA3NDcwNX0.fngIxxH80ZgaE7mNluchHhMA_nZlnbfCTulcFL8o494';
@@ -564,6 +789,81 @@ function initializeData() {
 // Auto-initialize
 initializeData();
 
+function loadActiveTheme() {
+  if (typeof window !== 'undefined' && (window.ThemeEngine || window.ThemeSystem)) {
+    const engine = window.ThemeEngine || window.ThemeSystem;
+    return engine.getActiveTheme();
+  }
+  return getDefaultSettings();
+}
+
+function applyTheme(themeConfig, targetDoc) {
+  if (typeof window !== 'undefined' && (window.ThemeEngine || window.ThemeSystem)) {
+    const engine = window.ThemeEngine || window.ThemeSystem;
+    return engine.applyTheme(themeConfig, targetDoc);
+  }
+}
+
+function previewTheme(themeConfig, targetDoc) {
+  if (typeof window !== 'undefined' && (window.ThemeEngine || window.ThemeSystem)) {
+    const engine = window.ThemeEngine || window.ThemeSystem;
+    return engine.applyTheme(themeConfig, targetDoc);
+  }
+}
+
+function saveTheme(themeConfig) {
+  if (typeof window !== 'undefined' && window.SupabaseData && window.SupabaseData.saveThemeToSupabase) {
+    return window.SupabaseData.saveThemeToSupabase(themeConfig);
+  }
+  return Promise.resolve({ success: true, localOnly: true });
+}
+
+function activateTheme(themeOrId) {
+  if (typeof window !== 'undefined' && (window.ThemeEngine || window.ThemeSystem)) {
+    const engine = window.ThemeEngine || window.ThemeSystem;
+    if (typeof themeOrId === 'string') {
+      const themes = engine.getSavedThemes();
+      const match = themes.find(t => t.id === themeOrId);
+      if (match) return engine.setActiveThemeLocally(match);
+    }
+    return engine.setActiveThemeLocally(themeOrId);
+  }
+}
+
+function saveCustomTheme(name, themeConfig) {
+  if (typeof window !== 'undefined' && (window.ThemeEngine || window.ThemeSystem)) {
+    const engine = window.ThemeEngine || window.ThemeSystem;
+    return engine.createCustomTheme(name, themeConfig);
+  }
+}
+
+function resetTheme() {
+  if (typeof window !== 'undefined' && (window.ThemeEngine || window.ThemeSystem)) {
+    const engine = window.ThemeEngine || window.ThemeSystem;
+    const defaultTheme = engine.getDefaultTheme();
+    return engine.setActiveThemeLocally(defaultTheme);
+  }
+}
+
+function exportTheme(themeConfig) {
+  if (typeof window !== 'undefined' && (window.ThemeEngine || window.ThemeSystem)) {
+    const engine = window.ThemeEngine || window.ThemeSystem;
+    return engine.exportThemeJson(themeConfig);
+  }
+}
+
+function importTheme(fileOrJson) {
+  if (typeof window !== 'undefined' && (window.ThemeEngine || window.ThemeSystem)) {
+    const engine = window.ThemeEngine || window.ThemeSystem;
+    return engine.validateImportedTheme(fileOrJson);
+  }
+}
+
+function syncThemeAcrossInterfaces() {
+  const active = loadActiveTheme();
+  applyTheme(active);
+}
+
 /* ── Export ──────────────────────────────────────────────────── */
 window.PortfolioStore = {
   getPublishedData,
@@ -589,5 +889,18 @@ window.PortfolioStore = {
   onAuthStateChange,
   getDefaultData,
   getDefaultSettings,
-  initializeData
+  initializeData,
+  loadActiveTheme,
+  applyTheme,
+  previewTheme,
+  saveTheme,
+  activateTheme,
+  saveCustomTheme,
+  resetTheme,
+  exportTheme,
+  importTheme,
+  syncThemeAcrossInterfaces,
+  deduplicateData
 };
+
+

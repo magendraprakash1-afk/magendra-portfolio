@@ -104,6 +104,14 @@ for (const entry of adminFiles) {
   }
 }
 
+// 4.5 Copy public-site/assets → dist/admin/assets & admin/admin-site/assets
+console.log('\n🖼️ Copying assets → dist/admin/assets/');
+const assetsSrc = path.join(__dirname, 'public-site', 'assets');
+if (fs.existsSync(assetsSrc)) {
+  copyDir(assetsSrc, path.join(DIST, 'admin', 'assets'));
+  copyDir(assetsSrc, path.join(__dirname, 'admin', 'admin-site', 'assets'));
+}
+
 // 5. Also copy shared/ → dist/admin/shared/ so ../shared/ references from admin work
 //    (admin's index.html uses "../shared/data-store.js" — in dist/admin/ that resolves to dist/shared/)
 //    The path ../shared/ from dist/admin/ already points to dist/shared/, so NO extra copy needed!
@@ -136,16 +144,12 @@ if (fs.existsSync(adminIndexPath)) {
 const publicIndexPath = path.join(DIST, 'index.html');
 if (fs.existsSync(publicIndexPath)) {
   let publicHtml = fs.readFileSync(publicIndexPath, 'utf-8');
-  publicHtml = publicHtml.replace(
-    'src="../shared/data-store.js"',
-    'src="shared/data-store.js"'
-  );
-  publicHtml = publicHtml.replace(
-    'src="../shared/supabase-data.js"',
-    'src="shared/supabase-data.js"'
+  publicHtml = publicHtml.replaceAll(
+    'src="../shared/',
+    'src="shared/'
   );
   fs.writeFileSync(publicIndexPath, publicHtml);
-  console.log('  ✓ Fixed shared data-store and supabase-data paths in index.html');
+  console.log('  ✓ Fixed all shared script paths in dist/index.html');
 }
 
 console.log('\n✅ Build complete! Output → dist/\n');

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="bg2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1b1b1e"/>
+      <stop offset="100%" stop-color="#0b0b0c"/>
+    </linearGradient>
+    <radialGradient id="glow2" cx="50%" cy="45%" r="45%">
+      <stop offset="0%" stop-color="#ff5500" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ff5500" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg2)"/>
+  <rect width="800" height="500" fill="url(#glow2)"/>
+  <!-- Agent Topology Graph -->
+  <path d="M180 250 C280 120, 520 120, 620 250" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+  <path d="M180 250 C280 380, 520 380, 620 250" fill="none" stroke="rgba(255,85,0,0.45)" stroke-width="2" stroke-dasharray="6,6"/>
+  <line x1="180" y1="250" x2="620" y2="250" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+  <circle cx="400" cy="250" r="68" fill="#141416" stroke="#ff5500" stroke-width="2.5"/>
+  <circle cx="400" cy="250" r="24" fill="#ff5500"/>
+  <circle cx="180" cy="250" r="32" fill="#141416" stroke="rgba(255,255,255,0.5)" stroke-width="2"/>
+  <circle cx="180" cy="250" r="10" fill="#ffffff"/>
+  <circle cx="620" cy="250" r="32" fill="#141416" stroke="rgba(255,255,255,0.5)" stroke-width="2"/>
+  <circle cx="620" cy="250" r="10" fill="#ffffff"/>
+  <circle cx="400" cy="126" r="24" fill="#141416" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+  <circle cx="400" cy="374" r="24" fill="#141416" stroke="#ff7a33" stroke-width="2"/>
+  <text x="400" y="446" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#e4e4e7" text-anchor="middle" letter-spacing="2.5">MULTI-AGENT ORCHESTRATION</text>
+</svg>
+

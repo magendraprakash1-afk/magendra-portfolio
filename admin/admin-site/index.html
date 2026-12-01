@@ -9,7 +9,7 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@0.263.0/dist/umd/lucide.js"></script>
@@ -18,6 +18,40 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   
   <link rel="stylesheet" href="admin-styles.css">
+  <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('portfolio_settings');
+        if (s) {
+          var p = JSON.parse(s);
+          if (p.designVersion === '2.0-blaze-editorial') {
+            var t = p.adminTheme || p.activeTheme;
+            if (t && t.colors) {
+              var c = t.colors;
+              var a = t.advanced || {};
+              var styleEl = document.createElement('style');
+              styleEl.id = 'portfolio-theme-variables';
+              styleEl.textContent = ':root, [data-theme="dark"] {' +
+                '--bg-primary:' + (c.pageBg || '#0a0a0a') + ';' +
+                '--page-bg:' + (c.pageBg || '#0a0a0a') + ';' +
+                '--bg-secondary:' + (c.secondaryBg || '#141416') + ';' +
+                '--card-bg:' + (c.cardBg || 'rgba(20,20,22,0.92)') + ';' +
+                '--surface-card:' + (c.cardBg || 'rgba(20,20,22,0.92)') + ';' +
+                '--accent-primary:' + (c.accentPrimary || '#ff5500') + ';' +
+                '--accent-secondary:' + (c.accentSecondary || '#ff7a33') + ';' +
+                '--text-primary:' + (c.textPrimary || '#ffffff') + ';' +
+                '--text-secondary:' + (c.textSecondary || '#a1a1aa') + ';' +
+                '--sidebar-bg:' + (c.sidebarBg || '#0e0e10') + ';' +
+                '--border-color:' + (c.borderColor || 'rgba(255,255,255,0.09)') + ';' +
+                (a.fontFamily ? '--font-primary:\'' + a.fontFamily + '\',\'Inter\',sans-serif;' : '') +
+              '}';
+              document.head.appendChild(styleEl);
+            }
+          }
+        }
+      } catch(e) {}
+    })();
+  </script>
 </head>
 <body>
 
@@ -38,10 +72,10 @@
     <div class="login-particles" id="loginParticles"></div>
     <div class="login-card glass-card">
       <div class="login-logo">
-        <span class="logo-accent">M</span>AGENDRA<span class="logo-dot">.</span>
+        MAGENDRA<span class="logo-dot">.</span>
       </div>
-      <h2 class="login-title">Admin Dashboard</h2>
-      <p class="login-subtitle">Sign in to manage your portfolio</p>
+      <h2 class="login-title">Admin Studio</h2>
+      <p class="login-subtitle">Sign in to manage your editorial portfolio</p>
       
       <form id="loginForm" class="login-form">
         <div class="form-group">
@@ -74,8 +108,8 @@
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
-        <span class="sidebar-logo"><span class="logo-accent">M</span>AGENDRA<span class="logo-dot">.</span></span>
-        <span class="sidebar-badge">Editor</span>
+        <span class="sidebar-logo">MAGENDRA<span class="logo-dot">.</span></span>
+        <span class="sidebar-badge">Studio</span>
       </div>
       
       <nav class="sidebar-nav" id="sidebarNav">
@@ -109,6 +143,9 @@
         </a>
         
         <div class="nav-section-label">Management</div>
+        <a href="#" class="sidebar-link" data-page="media">
+          <i data-lucide="images"></i> Media Library
+        </a>
         <a href="#" class="sidebar-link" data-page="resume">
           <i data-lucide="file-text"></i> Resume
         </a>
@@ -153,6 +190,10 @@
           <h1 class="topbar-title" id="pageTitle">Dashboard</h1>
         </div>
         <div class="topbar-right">
+          <div class="cloud-sync-badge" id="cloudSyncBadge" title="Real-time portfolio sync status">
+            <span class="cloud-sync-dot"></span>
+            <span id="cloudSyncLabel">Live Ready</span>
+          </div>
           <div class="draft-indicator" id="draftIndicator" style="display:none;">
             <span class="draft-dot"></span> Unsaved Changes
           </div>
@@ -188,6 +229,9 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Scripts -->
+  <script src="../shared/supabase-config.js"></script>
+  <script src="../shared/theme-system.js"></script>
+  <script src="../shared/media-manager.js"></script>
   <script src="../shared/data-store.js"></script>
   <script src="../shared/supabase-data.js"></script>
   <script src="admin-app.js"></script>

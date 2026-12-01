@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 720" width="600" height="720">
+  <defs>
+    <radialGradient id="rimGlow" cx="50%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#ff8533" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#ff4d00" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#120604" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bodyShade" x1="35%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#2a110a"/>
+      <stop offset="45%" stop-color="#140907"/>
+      <stop offset="100%" stop-color="#0a0504"/>
+    </linearGradient>
+    <linearGradient id="rimStroke" x1="0%" y1="0%" x2="100%" y2="70%">
+      <stop offset="0%" stop-color="#ff9955" stop-opacity="0.85"/>
+      <stop offset="45%" stop-color="#ff5500" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#1a0805" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="300" cy="270" r="240" fill="url(#rimGlow)"/>
+  <!-- Editorial Silhouette Portrait (clean minimal vector contour) -->
+  <path d="M298 118c48 0 84 36 86 86 2 34-8 66-22 86-8 12-10 28-6 44 26 14 78 44 108 82 28 36 42 110 48 214H88c6-104 20-178 48-214 30-38 82-68 108-82 4-16 2-32-6-44-14-20-24-52-22-86 2-50 38-86 82-86z"
+        fill="url(#bodyShade)" stroke="url(#rimStroke)" stroke-width="2.5"/>
+  <!-- Rim-light contour highlight -->
+  <path d="M220 205c2-46 34-80 78-80 28 0 52 14 66 36" fill="none" stroke="#ff944d" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
+  <path d="M138 424c30-36 78-64 104-78" fill="none" stroke="#ff7a33" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>
+</svg>
+

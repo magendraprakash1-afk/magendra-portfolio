@@ -15,10 +15,10 @@
   let mouse = { x: -1000, y: -1000 };
   let animId;
   let settings = {
-    particleCount: 80,
-    connectionDistance: 150,
-    particleSpeed: 0.4,
-    blobCount: 3
+    particleCount: 28,
+    connectionDistance: 120,
+    particleSpeed: 0.3,
+    blobCount: 2
   };
 
   function resize() {
@@ -28,12 +28,38 @@
 
   function getThemeColors() {
     const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+    const style = window.getComputedStyle ? window.getComputedStyle(document.documentElement) : null;
+    const primary = (style ? style.getPropertyValue('--accent-primary').trim() : '') || (isDark ? '#ff5500' : '#ea4800');
+    const secondary = (style ? style.getPropertyValue('--accent-secondary').trim() : '') || (isDark ? '#ff7a33' : '#d9480f');
+
+    function hexOrRgbToRgba(color, alpha) {
+      if (!color) return `rgba(255, 85, 0, ${alpha})`;
+      if (color.startsWith('rgba')) {
+        return color.replace(/,\s*[\d\.]+\s*\)$/, `, ${alpha})`);
+      }
+      if (color.startsWith('rgb(')) {
+        return color.replace('rgb(', 'rgba(').replace(')', `, ${alpha})`);
+      }
+      if (color.startsWith('#')) {
+        let hex = color.slice(1);
+        if (hex.length === 3) hex = hex.split('').map(ch => ch + ch).join('');
+        const num = parseInt(hex, 16);
+        if (!isNaN(num)) {
+          const r = (num >> 16) & 255;
+          const g = (num >> 8) & 255;
+          const b = num & 255;
+          return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+      }
+      return `rgba(255, 85, 0, ${alpha})`;
+    }
+
     return {
-      particleColor: isDark ? 'rgba(0, 255, 136, 0.4)' : 'rgba(0, 201, 106, 0.3)',
-      lineColor: isDark ? 'rgba(0, 212, 255, 0.08)' : 'rgba(0, 158, 212, 0.06)',
+      particleColor: hexOrRgbToRgba(primary, isDark ? 0.32 : 0.25),
+      lineColor: hexOrRgbToRgba(secondary, isDark ? 0.1 : 0.08),
       blobColors: isDark 
-        ? ['rgba(0, 255, 136, 0.04)', 'rgba(0, 212, 255, 0.04)', 'rgba(100, 100, 255, 0.03)']
-        : ['rgba(0, 201, 106, 0.06)', 'rgba(0, 158, 212, 0.06)', 'rgba(100, 100, 255, 0.04)']
+        ? [hexOrRgbToRgba(primary, 0.05), hexOrRgbToRgba(secondary, 0.04)]
+        : [hexOrRgbToRgba(primary, 0.04), hexOrRgbToRgba(secondary, 0.03)]
     };
   }
 
@@ -166,7 +192,7 @@
     // Mouse glow on canvas
     if (mouse.x > 0 && mouse.y > 0) {
       const gradient = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 100);
-      gradient.addColorStop(0, 'rgba(0, 255, 136, 0.03)');
+      gradient.addColorStop(0, 'rgba(255, 85, 0, 0.03)');
       gradient.addColorStop(1, 'transparent');
       ctx.beginPath();
       ctx.arc(mouse.x, mouse.y, 100, 0, Math.PI * 2);
@@ -199,11 +225,21 @@
     mouse.y = -1000;
   });
 
-  // Listen for settings changes
+  // Listen for settings and theme changes
   window.addEventListener('settings-updated', (e) => {
     const s = e.detail;
-    if (s.particleDensity) settings.particleCount = s.particleDensity;
+    if (s && s.particleDensity) settings.particleCount = s.particleDensity;
     init();
+  });
+
+  window.addEventListener('themechange', () => {
+    init();
+  });
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'portfolio-theme' || e.key === 'portfolio_settings') {
+      init();
+    }
   });
 
   // Start

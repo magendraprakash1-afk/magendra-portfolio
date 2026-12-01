@@ -12,12 +12,91 @@
     saveSettings: () => {}
   };
 
+  function deduplicateData(d) {
+    if (!d || typeof d !== 'object') return d;
+    if (window.PortfolioStore && typeof window.PortfolioStore.deduplicateData === 'function') {
+      return window.PortfolioStore.deduplicateData(d);
+    }
+
+    if (Array.isArray(d.skills)) {
+      const seen = new Set();
+      d.skills = d.skills.filter(s => {
+        const k = String(s.name || s.id || '').toLowerCase().trim();
+        if (!k || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+
+    if (Array.isArray(d.projects)) {
+      const seen = new Set();
+      d.projects = d.projects.filter(p => {
+        const k = String(p.title || p.id || '').toLowerCase().trim();
+        if (!k || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+
+    if (Array.isArray(d.experience)) {
+      const seen = new Set();
+      d.experience = d.experience.filter(e => {
+        const k = (String(e.organization || '') + '::' + String(e.position || '')).toLowerCase().trim();
+        if (!k || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+
+    if (Array.isArray(d.education)) {
+      const seen = new Set();
+      d.education = d.education.filter(e => {
+        const k = (String(e.institution || '') + '::' + String(e.degree || '')).toLowerCase().trim();
+        if (!k || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+
+    if (Array.isArray(d.certificates)) {
+      const seen = new Set();
+      d.certificates = d.certificates.filter(c => {
+        const k = (String(c.name || '') + '::' + String(c.organization || '')).toLowerCase().trim();
+        if (!k || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+
+    if (Array.isArray(d.achievements)) {
+      const seen = new Set();
+      d.achievements = d.achievements.filter(a => {
+        const k = String(a.title || a.id || '').toLowerCase().trim();
+        if (!k || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+
+    if (d.about && Array.isArray(d.about.stats)) {
+      const seen = new Set();
+      d.about.stats = d.about.stats.filter(s => {
+        const k = String(s.label || '').toLowerCase().trim();
+        if (!k || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+
+    return d;
+  }
+
   function sanitizeData(raw) {
     const defaults = (window.PortfolioStore && typeof window.PortfolioStore.getDefaultData === 'function')
       ? window.PortfolioStore.getDefaultData()
       : (typeof getDefaultData === 'function' ? getDefaultData() : {});
 
-    if (!raw) return defaults;
+    if (!raw) return deduplicateData(defaults);
     const merged = { ...defaults, ...raw };
     merged.profile = { ...(defaults.profile || {}), ...(raw.profile || {}) };
     merged.about = { ...(defaults.about || {}), ...(raw.about || {}) };
@@ -28,33 +107,78 @@
     arrayKeys.forEach(k => {
       merged[k] = (Array.isArray(raw[k]) && raw[k].length > 0) ? raw[k] : (defaults[k] || []);
     });
-    return merged;
+    return deduplicateData(merged);
   }
 
   let data = sanitizeData(store.getPublishedData ? store.getPublishedData() : null);
   let settings = store.getSettings ? store.getSettings() : (typeof getDefaultSettings === 'function' ? getDefaultSettings() : {});
+  let _sbSyncInFlight = false;
+  let _lastKnownRemoteTs = 0;
+  try { _lastKnownRemoteTs = parseInt(localStorage.getItem('portfolio_remote_updated_at') || '0', 10) || 0; } catch (e) {}
+
+  async function syncFromSupabase(isInitial = false) {
+    if (_sbSyncInFlight) return false;
+    if (!window.SupabaseData || typeof window.SupabaseData.fetchPortfolioFromSupabase !== 'function') return false;
+    _sbSyncInFlight = true;
+    try {
+      const sbResult = await window.SupabaseData.fetchPortfolioFromSupabase();
+      if (!sbResult || !sbResult.data) return false;
+
+      const remoteTime = sbResult.updatedAt ? new Date(sbResult.updatedAt).getTime() : 0;
+      const localPublishedTime = parseInt(localStorage.getItem('portfolio_last_published') || '0', 10) || 0;
+      const hasLocalPublish = !!localStorage.getItem('portfolio_published');
+      const localDirty = localStorage.getItem('portfolio_local_dirty') === 'true';
+
+      const shouldApply =
+        (!hasLocalPublish && !localPublishedTime) ||
+        (!localDirty && remoteTime > 0 && remoteTime !== _lastKnownRemoteTs) ||
+        (remoteTime > localPublishedTime && localPublishedTime > 0);
+
+      const nextData = sanitizeData(sbResult.data);
+      const nextSettings = sbResult.settings || settings;
+      const isSamePayload =
+        JSON.stringify(nextData) === JSON.stringify(data) &&
+        JSON.stringify(nextSettings) === JSON.stringify(settings);
+
+      if (shouldApply) {
+        data = nextData;
+        settings = nextSettings;
+        if (remoteTime > 0) {
+          _lastKnownRemoteTs = remoteTime;
+          try { localStorage.setItem('portfolio_remote_updated_at', String(remoteTime)); } catch (e) {}
+        }
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem('portfolio_data', JSON.stringify(data));
+            localStorage.setItem('portfolio_settings', JSON.stringify(settings));
+          }
+        } catch (e) {}
+        if (!isSamePayload) {
+          applySettings();
+          renderAll();
+          refreshIcons();
+          if (!isInitial) {
+            console.log('✅ Real-time update synced from Supabase');
+          }
+        }
+        return !isSamePayload;
+      }
+      if (isInitial && remoteTime > 0 && !_lastKnownRemoteTs) {
+        _lastKnownRemoteTs = remoteTime;
+        try { localStorage.setItem('portfolio_remote_updated_at', String(remoteTime)); } catch (e) {}
+      }
+      return false;
+    } catch (err) {
+      console.warn('Supabase sync notice:', err);
+      return false;
+    } finally {
+      _sbSyncInFlight = false;
+    }
+  }
 
   /* ── Initialize ───────────────────────────────────────────── */
-  async function init() {
-    // Try to load data from Supabase (permanent storage)
-    if (window.SupabaseData && typeof window.SupabaseData.fetchPortfolioFromSupabase === 'function') {
-      try {
-        const sbResult = await window.SupabaseData.fetchPortfolioFromSupabase();
-        if (sbResult && sbResult.data) {
-          data = sanitizeData(sbResult.data);
-          settings = sbResult.settings || settings;
-          // Also update localStorage so cross-tab polling works
-          if (store.savePublishedData) store.savePublishedData(data);
-          if (store.saveSettings) store.saveSettings(settings);
-          console.log('✅ Portfolio loaded from Supabase');
-        } else {
-          console.log('ℹ️ No data in Supabase, using local defaults');
-        }
-      } catch (err) {
-        console.warn('⚠️ Supabase fetch failed, using local defaults:', err);
-      }
-    }
-
+  function init() {
+    // 1. Instant local render (<5ms)
     applySettings();
     renderAll();
     setupNavigation();
@@ -63,6 +187,31 @@
     setupContactForm();
     setupEventListeners();
     refreshIcons();
+
+    // 2. Fetch latest state from Supabase & keep polling lightly when visible
+    syncFromSupabase(true);
+
+    async function checkRemoteTimestampAndSync() {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      try {
+        if (localStorage.getItem('portfolio_local_dirty') === 'true') return;
+        const storedRemoteTs = parseInt(localStorage.getItem('portfolio_remote_updated_at') || '0', 10) || 0;
+        if (storedRemoteTs > _lastKnownRemoteTs) _lastKnownRemoteTs = storedRemoteTs;
+      } catch (e) {}
+      if (!window.SupabaseData || typeof window.SupabaseData.fetchLatestUpdateTimestamp !== 'function') return;
+      const latest = await window.SupabaseData.fetchLatestUpdateTimestamp();
+      if (latest && latest.ts > 0 && latest.ts !== _lastKnownRemoteTs) {
+        await syncFromSupabase(false);
+      }
+    }
+
+    setInterval(checkRemoteTimestampAndSync, 4000);
+    window.addEventListener('focus', checkRemoteTimestampAndSync);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        checkRemoteTimestampAndSync();
+      }
+    });
   }
 
   function refreshIcons() {
@@ -72,16 +221,68 @@
   }
 
   /* ── Apply Settings ───────────────────────────────────────── */
-  function applySettings() {
+  function applySettings(overrideMode) {
     const root = document.documentElement;
-    root.style.setProperty('--accent-primary', settings.primaryColor || '#00ff88');
-    root.style.setProperty('--accent-secondary', settings.secondaryColor || '#00d4ff');
-    root.style.setProperty('--glass-blur', (settings.blurIntensity || 20) + 'px');
-    root.style.setProperty('--border-radius', (settings.borderRadius || 16) + 'px');
-    root.style.setProperty('--section-spacing', (settings.sectionSpacing || 100) + 'px');
+
+    // Apply active theme tokens via ThemeSystem
+    const activeTheme = (typeof ThemeSystem !== 'undefined' && ThemeSystem.getPublicTheme)
+      ? ThemeSystem.getPublicTheme(settings)
+      : (settings.activeTheme || (typeof ThemeSystem !== 'undefined' ? ThemeSystem.getStarterTheme(settings.theme) : null));
+
+    const isLight = activeTheme && typeof ThemeSystem !== 'undefined' && ThemeSystem.isThemeLight && ThemeSystem.isThemeLight(activeTheme);
+    const userToggle = sessionStorage.getItem('portfolio-theme-user-toggle');
+    const savedLocal = localStorage.getItem('portfolio-theme');
     
-    if (settings.fontFamily) {
-      root.style.setProperty('--font-primary', `'${settings.fontFamily}', sans-serif`);
+    // Determine effective mode:
+    // 1. Explicit override passed in
+    // 2. User session toggle
+    // 3. User local storage choice (if valid light/dark)
+    // 4. Active theme native mode
+    let currentMode = overrideMode;
+    if (!currentMode && userToggle && (userToggle === 'light' || userToggle === 'dark')) {
+      currentMode = userToggle;
+    } else if (!currentMode && savedLocal && (savedLocal === 'light' || savedLocal === 'dark')) {
+      currentMode = savedLocal;
+    } else if (!currentMode) {
+      currentMode = isLight ? 'light' : 'dark';
+    }
+
+    root.setAttribute('data-theme', currentMode);
+    try {
+      localStorage.setItem('portfolio-theme', currentMode);
+      sessionStorage.setItem('portfolio-theme-user-toggle', currentMode);
+    } catch(e) {}
+
+    // Synchronize active classes on all Dark and White theme buttons
+    const isLightMode = (currentMode === 'light');
+    document.querySelectorAll('[data-theme-mode="dark"]').forEach(b => {
+      b.classList.toggle('active', !isLightMode);
+      b.setAttribute('aria-pressed', !isLightMode ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-theme-mode="light"]').forEach(b => {
+      b.classList.toggle('active', isLightMode);
+      b.setAttribute('aria-pressed', isLightMode ? 'true' : 'false');
+    });
+
+    if (activeTheme && typeof ThemeSystem !== 'undefined' && ThemeSystem.applyThemeToDocument) {
+      ThemeSystem.applyThemeToDocument(activeTheme, document, 'public', currentMode);
+    } else if (activeTheme && typeof ThemeSystem !== 'undefined' && ThemeSystem.applyThemeToElement) {
+      ThemeSystem.applyThemeToElement(root, activeTheme);
+    }
+
+    // Apply custom section backgrounds if configured in Design Studio
+    if (settings.backgrounds && typeof ThemeSystem !== 'undefined' && ThemeSystem.applySectionBackground) {
+      Object.keys(settings.backgrounds).forEach(sec => {
+        const bg = settings.backgrounds[sec];
+        // Guard against setting personal avatar as full section background
+        if (bg && bg.type === 'image' && bg.url) {
+          const urlLower = bg.url.toLowerCase();
+          if (urlLower.includes('profile') || (data.profile && data.profile.avatar && bg.url === data.profile.avatar)) {
+            return; // Skip setting user's profile photo as section background
+          }
+        }
+        ThemeSystem.applySectionBackground(sec, bg, document);
+      });
     }
   }
 
@@ -98,21 +299,48 @@
     renderSocial();
     renderStatus();
     updateSEO();
+    setupScrollReveal();
   }
 
   /* ── Profile / Hero ───────────────────────────────────────── */
   function renderProfile() {
-    const p = data.profile;
-    setText('heroName', p.name);
-    setText('heroTitle', p.title);
-    setText('heroCompany', p.company);
-    
-    // Profile image
+    const p = data.profile || {};
+    const brandRaw = (p.brandName || 'MAGENDRA.').trim();
+    const brandBase = brandRaw.endsWith('.') ? brandRaw.slice(0, -1) : brandRaw;
+    setText('brandLogoText', brandBase);
+    const footerBrand = document.getElementById('footerBrandLogo');
+    if (footerBrand) footerBrand.innerHTML = `${esc(brandBase)}<span class="logo-dot">.</span>`;
+    setText('footerNameCopy', p.name || 'MAGENDRAPRAKASH S');
+
+    setText('heroGreeting', p.greeting || "Hey, I'm a");
+    setText('heroName', p.name || 'MAGENDRAPRAKASH S');
+    setText('heroTitle', p.title || 'AI Founder & Builder');
+    setText('heroCompany', p.company || 'Zonerox.tech');
+    setText('heroTagline', p.heroTagline || 'Great tech should feel invisible.');
+    setText('heroSubtext', p.heroSubtext || p.bio || '');
+
+    const ctaLabel = p.ctaLabel || 'Get in touch';
+    document.querySelectorAll('#navCtaBtn .pill-cta-label, #aboutCtaBtn .pill-cta-label').forEach(el => {
+      el.textContent = ctaLabel;
+    });
+
+    // Portrait image inside Hero
     const imgEl = document.getElementById('heroProfileImg');
-    if (p.profileImage) {
-      imgEl.innerHTML = `<img src="${p.profileImage}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;">`;
+    if (imgEl) {
+      if (p.profileImage) {
+        const lowerImg = String(p.profileImage).toLowerCase();
+        const isCutout =
+          lowerImg.includes('_nobg') ||
+          lowerImg.startsWith('data:image/png') ||
+          lowerImg.startsWith('data:image/webp') ||
+          /\.(png|webp)(\?|#|$)/.test(lowerImg);
+        const portraitClass = isCutout ? 'hero-portrait-photo is-cutout' : 'hero-portrait-photo';
+        imgEl.innerHTML = `<img src="${p.profileImage}" alt="${esc(p.name)}" class="${portraitClass}" onerror="this.onerror=null;this.src='assets/hero-silhouette.svg';this.className='hero-portrait-img is-silhouette';">`;
+      } else {
+        imgEl.innerHTML = `<img src="assets/hero-silhouette.svg" alt="Editorial Portrait" class="hero-portrait-img is-silhouette">`;
+      }
     }
-    
+
     // Resume buttons & interactive download/preview handler
     const resumeBtn = document.getElementById('downloadResumeBtn');
     const resumeBtnAlt = document.getElementById('downloadResumeBtnAlt');
@@ -129,7 +357,7 @@
     };
 
     if (resumeBtn) {
-      resumeBtn.href = p.resumeUrl || '#';
+      resumeBtn.href = p.resumeUrl || '#resume';
       resumeBtn.onclick = handleResumeAction;
     }
     if (resumeBtnAlt) {
@@ -144,35 +372,137 @@
       };
     }
 
-    // Floating cards
-    const heroCards = p.heroCards || ['AI Founder', 'Developer', 'Innovation', 'Projects'];
-    const cardIcons = ['brain', 'code-2', 'lightbulb', 'rocket'];
-    document.querySelectorAll('.floating-card').forEach((card, i) => {
-      if (heroCards[i]) {
-        card.querySelector('span').textContent = heroCards[i];
-      }
-    });
+    // #01–#04 Hero Pillars Strip
+    const heroCards = Array.isArray(p.heroCards) && p.heroCards.length > 0
+      ? p.heroCards
+      : ['Autonomous AI', 'Full-Stack Systems', 'Agentic Workflows', 'Scalable Cloud'];
+    const pillarsEl = document.getElementById('heroPillars');
+    if (pillarsEl) {
+      pillarsEl.innerHTML = heroCards.slice(0, 4).map((label, idx) => `
+        <div class="hero-pillar-item">
+          <span class="pillar-num">#0${idx + 1}</span>
+          <span class="pillar-label">${esc(label)}</span>
+        </div>
+      `).join('');
+    }
   }
 
-  /* ── About ────────────────────────────────────────────────── */
+  /* ── Trusted Brands Icon Helper ───────────────────────────── */
+  function getBrandMarkSvg(iconType) {
+    const icons = {
+      ring: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/></svg>',
+      hourglass: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12l-5 9 5 9H6l5-9z"/></svg>',
+      halfcircle: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 0 0 18z"/></svg>',
+      circles: '<svg width="22" height="20" viewBox="0 0 28 24" fill="currentColor"><circle cx="10" cy="12" r="7"/><circle cx="18" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
+      spark: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg>',
+      layers: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>'
+    };
+    return icons[iconType] || icons.ring;
+  }
+
+  /* ── About & Showcase Trio ────────────────────────────────── */
   function renderAbout() {
-    const a = data.about;
-    setText('aboutIntro', a.introduction);
-    setText('aboutEducation', data.profile.education);
-    setText('aboutExperience', a.experience);
-    setText('aboutInterests', a.interests);
-    setText('aboutGoal', a.careerGoals);
+    const a = data.about || {};
+    setText('aboutSectionTag', a.sectionTag || 'Behind the Designs');
+    setText('aboutHeadline', a.headline || 'Shaping Experiences That Make Life Simpler');
+    setText('aboutIntro', a.introduction || '');
+    setText('aboutCtaSubtext', a.ctaSubtext || "Let's Build Something Meaningful Together");
+    setText('trustedLabel', a.trustedLabel || "Trusted by Brands I've Helped Shape");
+
+    const spec = a.specialization || (data.profile && (data.profile.specialization || data.profile.title)) || 'Autonomous AI & Full-Stack Systems';
+    setText('aboutSpecialization', spec);
+    setText('aboutEducation', spec);
+    setText('aboutExperience', a.experience || (data.profile && data.profile.company ? ('Founder & CEO at ' + data.profile.company) : 'Founder & CEO at Zonerox.tech'));
+    setText('aboutInterests', a.interests || 'Artificial Intelligence, Machine Learning, Web Development, Cloud Computing');
+    setText('aboutGoal', a.careerGoals || 'Engineering impactful intelligent platforms');
+
+    // Trusted Brands Strip
+    const trustedEl = document.getElementById('trustedBrandsList');
+    if (trustedEl) {
+      const brands = Array.isArray(a.trustedBrands) && a.trustedBrands.length > 0
+        ? a.trustedBrands
+        : [
+            { name: 'Zonerox.tech', icon: 'ring' },
+            { name: 'AI Innovation Lab', icon: 'hourglass' },
+            { name: 'Open Source AI', icon: 'halfcircle' },
+            { name: 'Cloud Systems', icon: 'circles' }
+          ];
+      trustedEl.innerHTML = brands.map(b => `
+        <div class="trusted-brand-item">
+          <span class="trusted-brand-icon">${getBrandMarkSvg(b.icon)}</span>
+          <span>${esc(b.name)}</span>
+        </div>
+      `).join('');
+    }
+
+    // 3-Card Editorial Showcase Strip
+    const showcaseEl = document.getElementById('showcaseTrio');
+    if (showcaseEl) {
+      const allProjects = Array.isArray(data.projects) ? data.projects : [];
+      const featured = allProjects.filter(p => p.isFeatured !== false);
+      const showcaseProjects = (featured.length >= 3 ? featured : allProjects).slice(0, 3);
+      const customImgs = Array.isArray(a.showcaseImages) ? a.showcaseImages.filter(Boolean) : [];
+
+      if (a.showcaseMode === 'custom' && customImgs.length > 0) {
+        showcaseEl.innerHTML = customImgs.slice(0, 3).map((imgUrl, idx) => `
+          <div class="showcase-card reveal">
+            <img src="${imgUrl}" alt="Showcase ${idx + 1}" loading="lazy" onerror="this.onerror=null;this.src='assets/projects/ai-platform.svg';">
+            <div class="showcase-card-overlay">
+              <div>
+                <div class="showcase-card-cat">Showcase #0${idx + 1}</div>
+                <div class="showcase-card-title">${esc((showcaseProjects[idx] && showcaseProjects[idx].title) || 'Editorial Highlight')}</div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        showcaseEl.innerHTML = showcaseProjects.map(p => {
+          const fallbackUrl = getProjectFallbackSvg(p);
+          return `
+            <div class="showcase-card reveal" data-project-id="${p.id}" role="button" tabindex="0" aria-label="View ${esc(p.title)}">
+              <img src="${p.image || fallbackUrl}" alt="${esc(p.title)}" loading="lazy" onerror="if(this.src!=='${fallbackUrl}'){this.onerror=null;this.src='${fallbackUrl}';}">
+              <div class="showcase-card-overlay">
+                <div>
+                  <div class="showcase-card-cat">${esc(p.category || 'Project')}</div>
+                  <div class="showcase-card-title">${esc(p.title)}</div>
+                </div>
+                <i data-lucide="arrow-up-right" style="width:18px;height:18px;color:#fff;flex-shrink:0;"></i>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        showcaseEl.querySelectorAll('.showcase-card[data-project-id]').forEach(card => {
+          card.addEventListener('click', () => openProjectDetailModal(card.dataset.projectId));
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openProjectDetailModal(card.dataset.projectId);
+            }
+          });
+        });
+      }
+    }
 
     // Stats
     const statsEl = document.getElementById('aboutStats');
-    const iconMap = { folder: 'folder-open', code: 'code-2', award: 'award', clock: 'clock' };
-    statsEl.innerHTML = (a.stats || []).map(s => `
-      <div class="stat-card reveal">
-        <i data-lucide="${iconMap[s.icon] || s.icon}" class="stat-icon"></i>
-        <div class="stat-number" data-count="${s.value}">0</div>
-        <div class="stat-label">${s.label}</div>
-      </div>
-    `).join('');
+    if (statsEl) {
+      const iconMap = { folder: 'folder-open', code: 'code-2', award: 'award', clock: 'clock' };
+      const seenStats = new Set();
+      const statsList = (a.stats || []).filter(s => {
+        const k = String(s.label || '').toLowerCase().trim();
+        if (!k || seenStats.has(k)) return false;
+        seenStats.add(k);
+        return true;
+      });
+      statsEl.innerHTML = statsList.map(s => `
+        <div class="stat-card reveal">
+          <i data-lucide="${iconMap[s.icon] || s.icon}" class="stat-icon"></i>
+          <div class="stat-number" data-count="${s.value}">0</div>
+          <div class="stat-label">${s.label}</div>
+        </div>
+      `).join('');
+    }
   }
 
   /* ── Skills ───────────────────────────────────────────────── */
@@ -184,12 +514,14 @@
 
     grid.innerHTML = filtered.map(s => `
       <div class="skill-card reveal" data-category="${s.category}">
-        <span class="skill-icon">${s.icon || '⚡'}</span>
+        <div class="skill-top-row">
+          <span class="skill-icon">${s.icon || '⚡'}</span>
+          <span class="skill-percentage">${s.percentage}%</span>
+        </div>
         <div class="skill-name">${s.name}</div>
         <div class="skill-bar">
           <div class="skill-bar-fill" data-width="${s.percentage}"></div>
         </div>
-        <div class="skill-percentage">${s.percentage}%</div>
       </div>
     `).join('');
 
@@ -204,39 +536,227 @@
     setupScrollReveal();
   }
 
+  /* ── Project Card Fallback SVG Generator ───────────────────── */
+  function getProjectFallbackSvg(p) {
+    const title = p.title || 'Portfolio Project';
+    const cat = p.category || 'Development';
+    const words = title.trim().split(/\s+/);
+    const initials = (words.length > 1 ? words[0][0] + words[1][0] : title.substring(0, 2)).toUpperCase();
+    const uid = 'p_' + (p.id || Math.random().toString(36).substring(2, 6));
+
+    // Clean SVG Data URI with valid charset=utf-8 MIME type
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+      <defs>
+        <linearGradient id="bgGrad_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#0a0a0a"/>
+          <stop offset="60%" stop-color="#141416"/>
+          <stop offset="100%" stop-color="#261008"/>
+        </linearGradient>
+        <linearGradient id="accentGrad_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ff5500"/>
+          <stop offset="100%" stop-color="#ff7a33"/>
+        </linearGradient>
+        <pattern id="gridPat_${uid}" width="32" height="32" patternUnits="userSpaceOnUse">
+          <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="640" height="360" fill="url(#bgGrad_${uid})"/>
+      <rect width="640" height="360" fill="url(#gridPat_${uid})"/>
+      <circle cx="320" cy="130" r="50" fill="rgba(255,85,0,0.12)" stroke="url(#accentGrad_${uid})" stroke-width="2"/>
+      <text x="320" y="142" font-family="'Plus Jakarta Sans', sans-serif" font-size="26" font-weight="800" fill="url(#accentGrad_${uid})" text-anchor="middle">${initials}</text>
+      <text x="320" y="222" font-family="'Plus Jakarta Sans', sans-serif" font-size="19" font-weight="700" fill="#ffffff" text-anchor="middle">${title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</text>
+      <rect x="245" y="244" width="150" height="26" rx="13" fill="rgba(255,85,0,0.14)" stroke="rgba(255,85,0,0.35)"/>
+      <text x="320" y="261" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#ff7a33" text-anchor="middle" letter-spacing="1">${cat.toUpperCase()}</text>
+    </svg>`;
+
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
   /* ── Projects ─────────────────────────────────────────────── */
   function renderProjects(filter = 'all') {
     const grid = document.getElementById('projectsGrid');
-    const filtered = filter === 'all'
-      ? data.projects
-      : data.projects.filter(p => p.category === filter);
+    if (!grid) return;
 
-    grid.innerHTML = filtered.map(p => `
-      <div class="project-card reveal" data-category="${p.category}">
-        <div class="project-image">
-          ${p.image 
-            ? `<img src="${p.image}" alt="${p.title}">` 
-            : `<div class="project-image-placeholder"><i data-lucide="image"></i></div>`
-          }
-          <span class="project-status">${p.status || 'Active'}</span>
-        </div>
-        <div class="project-body">
-          <span class="project-category">${p.category}</span>
-          <h3 class="project-title">${p.title}</h3>
-          <p class="project-desc">${p.description}</p>
-          <div class="project-tech">
-            ${(p.technologies || []).map(t => `<span class="tech-tag">${t}</span>`).join('')}
+    const normFilter = (filter || 'all').toLowerCase();
+    const filtered = normFilter === 'all'
+      ? data.projects
+      : data.projects.filter(p => (p.category || '').toLowerCase() === normFilter);
+
+    grid.innerHTML = filtered.map(p => {
+      const fallbackUrl = getProjectFallbackSvg(p);
+      const mainMediaUrl = p.image || fallbackUrl;
+      const hasVideo = !!p.videoUrl;
+      const isFeatured = p.isFeatured !== false;
+      const galleryCount = (Array.isArray(p.additionalImages) ? p.additionalImages.length : 0);
+
+      return `
+        <div class="project-card reveal" data-category="${p.category || 'Web'}" data-id="${p.id}" tabindex="0" role="button" aria-label="View details for ${p.title}">
+          <div class="project-image">
+            ${isFeatured ? `<span class="project-featured-badge"><i data-lucide="star" style="width:12px;height:12px;"></i> Featured</span>` : ''}
+            <span class="project-status">${p.status || 'Active'}</span>
+            
+            <img src="${mainMediaUrl}" alt="${p.title}" loading="lazy"
+              onerror="if(this.src!=='${fallbackUrl}'){this.onerror=null;this.src='${fallbackUrl}';}">
+
+            ${hasVideo ? `
+              <span class="project-video-badge"><i data-lucide="play" style="width:12px;height:12px;"></i> Video Preview</span>
+            ` : ''}
+
+            ${galleryCount > 0 ? `
+              <span class="project-gallery-badge"><i data-lucide="images" style="width:12px;height:12px;"></i> +${galleryCount} photos</span>
+            ` : ''}
           </div>
-          <div class="project-links">
-            ${p.githubUrl ? `<a href="${p.githubUrl}" target="_blank" rel="noopener" class="project-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg> Code</a>` : ''}
-            ${p.liveUrl && p.liveUrl !== '#' ? `<a href="${p.liveUrl}" target="_blank" rel="noopener" class="project-link"><i data-lucide="external-link"></i> Demo</a>` : ''}
+          <div class="project-body">
+            <span class="project-category">${p.category || 'General'}</span>
+            <h3 class="project-title">${p.title}</h3>
+            <p class="project-desc">${p.shortDescription || p.description}</p>
+            <div class="project-tech">
+              ${(p.technologies || []).map(t => `<span class="tech-tag">${t}</span>`).join('')}
+            </div>
+            <div class="project-links">
+              ${p.githubUrl ? `<a href="${p.githubUrl}" target="_blank" rel="noopener" class="project-link project-link-gh" onclick="event.stopPropagation();"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg> Code</a>` : ''}
+              ${p.liveUrl && p.liveUrl !== '#' ? `<a href="${p.liveUrl}" target="_blank" rel="noopener" class="project-link project-link-demo" onclick="event.stopPropagation();"><i data-lucide="external-link" style="width:14px;height:14px;"></i> Demo</a>` : ''}
+              <span class="project-link project-link-details"><i data-lucide="eye" style="width:14px;height:14px;"></i> Details</span>
+            </div>
           </div>
         </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
+
+    // Wire Card Click to open Project Detail Modal
+    grid.querySelectorAll('.project-card').forEach(card => {
+      card.addEventListener('click', () => {
+        openProjectDetailModal(card.dataset.id);
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openProjectDetailModal(card.dataset.id);
+        }
+      });
+    });
 
     refreshIcons();
     setupScrollReveal();
+  }
+
+  /* ── Project Detail Modal (Rich Gallery & Video Viewer) ─────── */
+  function openProjectDetailModal(id) {
+    const p = data.projects.find(proj => String(proj.id) === String(id));
+    if (!p) return;
+
+    const modal = document.getElementById('projectDetailModal');
+    const body = document.getElementById('projectDetailModalBody');
+    if (!modal || !body) return;
+
+    const fallbackUrl = getProjectFallbackSvg(p);
+    const mediaList = [];
+
+    // Main image
+    if (p.image) {
+      mediaList.push({ type: 'image', url: p.image, label: 'Thumbnail' });
+    } else {
+      mediaList.push({ type: 'image', url: fallbackUrl, label: 'Cover Banner' });
+    }
+
+    // Video
+    if (p.videoUrl) {
+      mediaList.push({ type: 'video', url: p.videoUrl, poster: p.videoPoster || p.image || '', label: 'Video Preview' });
+    }
+
+    // Additional gallery images
+    if (Array.isArray(p.additionalImages)) {
+      p.additionalImages.forEach((img, idx) => {
+        if (img) mediaList.push({ type: 'image', url: img, label: `Screenshot ${idx + 1}` });
+      });
+    }
+
+    const initialMedia = mediaList[0];
+
+    body.innerHTML = `
+      <div class="pm-header">
+        <div class="pm-meta-row">
+          <span class="project-category" style="margin:0;">${p.category || 'Project'}</span>
+          <span class="project-status" style="position:static;display:inline-block;">${p.status || 'Active'}</span>
+          ${p.isFeatured !== false ? `<span class="project-featured-badge" style="position:static;display:inline-flex;"><i data-lucide="star" style="width:12px;height:12px;"></i> Featured</span>` : ''}
+        </div>
+        <h2 class="pm-title">${p.title}</h2>
+      </div>
+
+      <!-- Media Stage -->
+      <div class="pm-media-stage" id="pmStage">
+        ${initialMedia.type === 'video' ? `
+          <video src="${initialMedia.url}" ${initialMedia.poster ? `poster="${initialMedia.poster}"` : ''} controls autoplay playsinline style="width:100%;height:100%;object-fit:contain;"></video>
+        ` : `
+          <img src="${initialMedia.url}" alt="${p.title}" style="width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.src='${fallbackUrl}';">
+        `}
+      </div>
+
+      <!-- Gallery Thumbnail Strip (if multiple media items exist) -->
+      ${mediaList.length > 1 ? `
+        <div class="pm-gallery-strip" id="pmGalleryStrip">
+          ${mediaList.map((m, idx) => `
+            <div class="pm-gallery-thumb ${idx === 0 ? 'active' : ''}" data-idx="${idx}">
+              ${m.type === 'video' ? `
+                <div style="position:relative;width:100%;height:100%;">
+                  <img src="${m.poster || fallbackUrl}" style="width:100%;height:100%;object-fit:cover;">
+                  <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.4);color:#fff;"><i data-lucide="play" style="width:16px;height:16px;"></i></span>
+                </div>
+              ` : `
+                <img src="${m.url}" alt="${m.label}" onerror="this.onerror=null;this.src='${fallbackUrl}';">
+              `}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      <!-- Project Information -->
+      <div class="pm-desc">
+        ${p.description || p.shortDescription || 'No detailed description provided for this project.'}
+      </div>
+
+      <div class="pm-tech-label">Technologies & Frameworks</div>
+      <div class="pm-tech-tags">
+        ${(p.technologies || []).map(t => `<span class="tech-tag" style="font-size:0.8rem;padding:6px 14px;">${t}</span>`).join('')}
+      </div>
+
+      <div class="pm-actions">
+        ${p.liveUrl && p.liveUrl !== '#' ? `
+          <a href="${p.liveUrl}" target="_blank" rel="noopener" class="btn btn-primary">
+            <i data-lucide="external-link" class="btn-icon"></i> Open Live Project
+          </a>
+        ` : ''}
+        ${p.githubUrl ? `
+          <a href="${p.githubUrl}" target="_blank" rel="noopener" class="btn btn-secondary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="margin-right:8px;"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg> View Source Code
+          </a>
+        ` : ''}
+      </div>
+    `;
+
+    // Wire thumbnail switching on gallery strip
+    const strip = body.querySelector('#pmGalleryStrip');
+    if (strip) {
+      strip.querySelectorAll('.pm-gallery-thumb').forEach(thumb => {
+        thumb.addEventListener('click', () => {
+          strip.querySelectorAll('.pm-gallery-thumb').forEach(t => t.classList.remove('active'));
+          thumb.classList.add('active');
+          const idx = parseInt(thumb.dataset.idx);
+          const chosen = mediaList[idx];
+          const stage = body.querySelector('#pmStage');
+          if (stage && chosen) {
+            if (chosen.type === 'video') {
+              stage.innerHTML = `<video src="${chosen.url}" ${chosen.poster ? `poster="${chosen.poster}"` : ''} controls autoplay playsinline style="width:100%;height:100%;object-fit:contain;"></video>`;
+            } else {
+              stage.innerHTML = `<img src="${chosen.url}" alt="${chosen.label}" style="width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.src='${fallbackUrl}';">`;
+            }
+          }
+        });
+      });
+    }
+
+    modal.classList.add('active');
+    refreshIcons();
   }
 
   /* ── Timeline ─────────────────────────────────────────────── */
@@ -244,55 +764,122 @@
     const expEl = document.getElementById('experienceTimeline');
     const eduEl = document.getElementById('educationTimeline');
 
-    expEl.innerHTML = (data.experience || []).map(e => `
-      <div class="timeline-item reveal">
-        <span class="timeline-date">${e.startDate} — ${e.endDate}</span>
-        <h4 class="timeline-org">${e.organization}</h4>
-        <p class="timeline-pos">${e.position}</p>
-        <p class="timeline-desc">${e.description}</p>
-        ${e.technologies ? `
-          <div class="timeline-techs">
-            ${e.technologies.map(t => `<span class="tech-tag">${t}</span>`).join('')}
-          </div>
-        ` : ''}
-      </div>
-    `).join('');
+    if (expEl) {
+      expEl.innerHTML = (data.experience || []).map(e => {
+        // Safe technology parsing: handle array, comma-separated string, or null
+        const techs = Array.isArray(e.technologies)
+          ? e.technologies
+          : (typeof e.technologies === 'string'
+              ? e.technologies.split(',').map(s => s.trim()).filter(Boolean)
+              : []);
 
-    eduEl.innerHTML = (data.education || []).map(e => `
-      <div class="timeline-item reveal">
-        <span class="timeline-date">${e.startYear} — ${e.endYear}</span>
-        <h4 class="timeline-org">${e.institution}</h4>
-        <p class="timeline-pos">${e.degree} — ${e.department}</p>
-        <p class="timeline-desc">${e.description}</p>
-        ${e.grade ? `<p class="timeline-desc" style="margin-top:6px;color:var(--accent-secondary)">Grade: ${e.grade}</p>` : ''}
-      </div>
-    `).join('');
+        const orgName = e.organization || e.company || 'Organization';
+        const initial = (orgName.trim()[0] || 'E').toUpperCase();
+        const hasImage = !!(e.image || e.logo);
+        const mediaUrl = e.image || e.logo || '';
+
+        return `
+          <div class="timeline-item reveal ${hasImage ? 'has-media' : ''}">
+            <div class="timeline-header-wrap">
+              <div class="timeline-logo-wrap ${hasImage ? 'has-img' : ''}">
+                ${hasImage ? `
+                  <img src="${mediaUrl}" alt="${orgName}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'timeline-fallback-initial\\'>${initial}</span>';">
+                ` : `
+                  <span class="timeline-fallback-initial">${initial}</span>
+                `}
+              </div>
+              <div class="timeline-header-text">
+                <span class="timeline-date">${e.startDate || ''} ${e.endDate ? '— ' + e.endDate : ''}</span>
+                <h4 class="timeline-org">${orgName}</h4>
+                <p class="timeline-pos">${e.position || 'Position'}</p>
+              </div>
+            </div>
+            ${e.description ? `<p class="timeline-desc">${e.description}</p>` : ''}
+            ${techs.length > 0 ? `
+              <div class="timeline-techs">
+                ${techs.map(t => `<span class="tech-tag">${t}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    if (eduEl) {
+      eduEl.innerHTML = (data.education || []).map(e => {
+        const instName = e.institution || e.college || 'Institution';
+        const initial = (instName.trim()[0] || 'E').toUpperCase();
+        const hasImage = !!(e.image || e.logo);
+        const mediaUrl = e.image || e.logo || '';
+
+        return `
+          <div class="timeline-item reveal ${hasImage ? 'has-media' : ''}">
+            <div class="timeline-header-wrap">
+              <div class="timeline-logo-wrap ${hasImage ? 'has-img' : ''}">
+                ${hasImage ? `
+                  <img src="${mediaUrl}" alt="${instName}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'timeline-fallback-initial\\'>${initial}</span>';">
+                ` : `
+                  <span class="timeline-fallback-initial">${initial}</span>
+                `}
+              </div>
+              <div class="timeline-header-text">
+                <span class="timeline-date">${e.startYear || ''} ${e.endYear ? '— ' + e.endYear : ''}</span>
+                <h4 class="timeline-org">${instName}</h4>
+                <p class="timeline-pos">${e.degree || ''} ${e.department ? '— ' + e.department : ''}</p>
+              </div>
+            </div>
+            ${e.description ? `<p class="timeline-desc">${e.description}</p>` : ''}
+            ${e.grade ? `<p class="timeline-desc" style="margin-top:6px;color:var(--accent-secondary);font-weight:600;">Grade / CGPA: ${e.grade}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    refreshIcons();
   }
 
   /* ── Certificates ─────────────────────────────────────────── */
   function renderCertificates() {
     const grid = document.getElementById('certificatesGrid');
-    grid.innerHTML = (data.certificates || []).map(c => `
-      <div class="cert-card reveal" data-id="${c.id}">
-        <i data-lucide="award" class="cert-icon"></i>
-        <h3 class="cert-name">${c.name}</h3>
-        <p class="cert-org">
-          <i data-lucide="building-2" style="width:14px;height:14px;"></i>
-          ${c.organization}
-        </p>
-        <p class="cert-date">${c.date}</p>
-        ${c.credentialUrl ? `
-          <a href="${c.credentialUrl}" target="_blank" rel="noopener" class="cert-view">
-            View Credential <i data-lucide="external-link"></i>
-          </a>
-        ` : '<span class="cert-view">View Details <i data-lucide="eye"></i></span>'}
-      </div>
-    `).join('');
+    if (!grid) return;
+
+    grid.innerHTML = (data.certificates || []).map(c => {
+      const hasImage = !!c.image;
+      return `
+        <div class="cert-card reveal ${hasImage ? 'has-cert-image' : ''}" data-id="${c.id}">
+          ${hasImage ? `
+            <div class="cert-img-wrapper">
+              <img src="${c.image}" alt="${c.name}" loading="lazy" onerror="this.closest('.cert-img-wrapper').style.display='none';">
+              <span class="cert-badge"><i data-lucide="check-circle-2" style="width:12px;height:12px;"></i> Verified</span>
+            </div>
+          ` : `
+            <div class="cert-icon-wrapper">
+              <i data-lucide="award" class="cert-icon"></i>
+            </div>
+          `}
+          <div class="cert-content">
+            <h3 class="cert-name">${c.name}</h3>
+            <p class="cert-org">
+              <i data-lucide="building-2" style="width:14px;height:14px;"></i>
+              ${c.organization}
+            </p>
+            <p class="cert-date">${c.date || ''}</p>
+            ${c.credentialUrl ? `
+              <a href="${c.credentialUrl}" target="_blank" rel="noopener" class="cert-view" onclick="event.stopPropagation();">
+                View Credential <i data-lucide="external-link"></i>
+              </a>
+            ` : '<span class="cert-view">View Details <i data-lucide="eye"></i></span>'}
+          </div>
+        </div>
+      `;
+    }).join('');
 
     // Click to open modal
     grid.querySelectorAll('.cert-card').forEach(card => {
       card.addEventListener('click', () => openCertModal(card.dataset.id));
     });
+
+    refreshIcons();
   }
 
   function openCertModal(id) {
@@ -450,17 +1037,31 @@
   /* ── Achievements ─────────────────────────────────────────── */
   function renderAchievements() {
     const grid = document.getElementById('achievementsGrid');
-    grid.innerHTML = (data.achievements || []).map(a => `
-      <div class="achievement-card reveal">
-        <span class="achievement-icon">${a.icon || '🏆'}</span>
-        <h3 class="achievement-title">${a.title}</h3>
-        <p class="achievement-desc">${a.description}</p>
-        <div class="achievement-meta">
-          <span class="achievement-category">${a.category}</span>
-          <span class="achievement-date">${a.date}</span>
+    if (!grid) return;
+
+    grid.innerHTML = (data.achievements || []).map(a => {
+      const hasImage = !!a.image;
+      return `
+        <div class="achievement-card reveal ${hasImage ? 'has-achieve-image' : ''}">
+          ${hasImage ? `
+            <div class="achievement-img-wrapper">
+              <img src="${a.image}" alt="${a.title}" loading="lazy" onerror="this.closest('.achievement-img-wrapper').style.display='none';">
+            </div>
+          ` : ''}
+          <div class="achievement-header-row">
+            <span class="achievement-icon">${a.icon || '🏆'}</span>
+            ${a.category ? `<span class="achievement-category">${a.category}</span>` : ''}
+          </div>
+          <h3 class="achievement-title">${a.title}</h3>
+          <p class="achievement-desc">${a.description || ''}</p>
+          <div class="achievement-meta">
+            <span class="achievement-date">${a.date || ''}</span>
+          </div>
         </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
+
+    refreshIcons();
   }
 
   /* ── Contact ──────────────────────────────────────────────── */
@@ -617,20 +1218,39 @@
       });
     });
 
-    // Theme toggle
-    themeToggle.addEventListener('click', () => {
+    // Setup Theme Buttons (Segmented Dark & White controls across navbar, drawer, and floating mobile dock)
+    function handleThemeSwitch(nextMode) {
+      if (nextMode !== 'light' && nextMode !== 'dark') return;
       const html = document.documentElement;
-      const current = html.getAttribute('data-theme');
-      const next = current === 'dark' ? 'light' : 'dark';
-      html.setAttribute('data-theme', next);
-      localStorage.setItem('portfolio-theme', next);
+      html.setAttribute('data-theme', nextMode);
+      try {
+        localStorage.setItem('portfolio-theme', nextMode);
+        sessionStorage.setItem('portfolio-theme-user-toggle', nextMode);
+      } catch(e) {}
+      applySettings(nextMode);
+      window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: nextMode } }));
       refreshIcons();
+    }
+
+    document.querySelectorAll('[data-theme-mode]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        if (e) e.preventDefault();
+        const mode = btn.dataset.themeMode;
+        if (mode === 'dark' || mode === 'light') {
+          handleThemeSwitch(mode);
+        }
+      });
     });
 
-    // Restore theme
-    const savedTheme = localStorage.getItem('portfolio-theme');
-    if (savedTheme) {
-      document.documentElement.setAttribute('data-theme', savedTheme);
+    // Theme toggle fallback/legacy button
+    if (themeToggle) {
+      themeToggle.addEventListener('click', (e) => {
+        if (e) e.preventDefault();
+        const html = document.documentElement;
+        const current = html.getAttribute('data-theme') || localStorage.getItem('portfolio-theme') || 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        handleThemeSwitch(next);
+      });
     }
 
     // Back to top
@@ -665,6 +1285,23 @@
     if (resumeModal) {
       resumeModal.addEventListener('click', (e) => {
         if (e.target === resumeModal) resumeModal.classList.remove('active');
+      });
+    }
+
+    // Project Detail Modal close
+    const projectDetailModalClose = document.getElementById('projectDetailModalClose');
+    const projectDetailModal = document.getElementById('projectDetailModal');
+    if (projectDetailModalClose && projectDetailModal) {
+      projectDetailModalClose.addEventListener('click', () => projectDetailModal.classList.remove('active'));
+    }
+    if (projectDetailModal) {
+      projectDetailModal.addEventListener('click', (e) => {
+        if (e.target === projectDetailModal) projectDetailModal.classList.remove('active');
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && projectDetailModal.classList.contains('active')) {
+          projectDetailModal.classList.remove('active');
+        }
       });
     }
 
@@ -827,40 +1464,121 @@
 
   /* ── Event Listeners ──────────────────────────────────────── */
   function setupEventListeners() {
+    function applyLiveSyncPayload(payload) {
+      if (!payload) return;
+      let changed = false;
+      if (payload.data) {
+        data = sanitizeData(payload.data);
+        changed = true;
+      }
+      if (payload.settings) {
+        settings = payload.settings;
+        sessionStorage.removeItem('portfolio-theme-user-toggle');
+        if (payload.themeMode) {
+          try { localStorage.setItem('portfolio-theme', payload.themeMode); } catch (e) {}
+        }
+        applySettings(payload.themeMode);
+        changed = true;
+      } else if (payload.theme) {
+        if (!settings) settings = {};
+        settings.activeTheme = payload.theme;
+        sessionStorage.removeItem('portfolio-theme-user-toggle');
+        const isNativeLight = typeof ThemeSystem !== 'undefined' && ThemeSystem.isThemeLight && ThemeSystem.isThemeLight(payload.theme);
+        const newMode = isNativeLight ? 'light' : 'dark';
+        try { localStorage.setItem('portfolio-theme', newMode); } catch (e) {}
+        applySettings(newMode);
+        changed = true;
+      }
+      if (changed) {
+        renderAll();
+        refreshIcons();
+      }
+    }
+
+    // Listen for instant BroadcastChannel sync across tabs
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const liveChannel = new BroadcastChannel('portfolio_live_sync');
+        liveChannel.addEventListener('message', (e) => {
+          applyLiveSyncPayload(e.data);
+        });
+      }
+    } catch (e) {}
+
     // Listen for data updates from admin in the same window
     window.addEventListener('portfolio-updated', (e) => {
-      data = e.detail;
-      renderAll();
-      refreshIcons();
+      applyLiveSyncPayload({ data: e.detail });
     });
 
     // Listen for cross-tab storage updates from the admin dashboard
     window.addEventListener('storage', (e) => {
-      if (e.key === 'portfolio_data') {
-        data = store.getPublishedData();
+      if (e.key === 'portfolio_data' || e.key === 'portfolio_published' || e.key === 'portfolio_last_published') {
+        data = sanitizeData(store.getPublishedData ? store.getPublishedData() : data);
+        settings = store.getSettings ? store.getSettings() : settings;
+        sessionStorage.removeItem('portfolio-theme-user-toggle');
+        applySettings();
         renderAll();
         refreshIcons();
-      }
-      if (e.key === 'portfolio_settings') {
-        settings = store.getSettings();
+      } else if (e.key === 'portfolio_settings') {
+        settings = store.getSettings ? store.getSettings() : settings;
+        sessionStorage.removeItem('portfolio-theme-user-toggle');
         applySettings();
+        renderAll();
+        refreshIcons();
+      } else if (e.key === 'portfolio-theme' || e.key === 'portfolio_theme') {
+        const newMode = localStorage.getItem('portfolio-theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', newMode);
+        applySettings(newMode);
+        refreshIcons();
       }
     });
 
     window.addEventListener('settings-updated', (e) => {
-      settings = e.detail;
+      if (e.detail) applyLiveSyncPayload({ settings: e.detail });
+    });
+
+    window.addEventListener('theme-changed', () => {
+      settings = store.getSettings ? store.getSettings() : settings;
+      sessionStorage.removeItem('portfolio-theme-user-toggle');
       applySettings();
     });
 
-    // Fallback poller for browsers or tabs without storage events
+    // Listen for direct postMessage from Admin Design Studio for instant zero-latency updates
+    window.addEventListener('message', (e) => {
+      if (!e.data) return;
+      if (e.data.type === 'full-sync') {
+        applyLiveSyncPayload(e.data);
+      }
+      if (e.data.type === 'portfolio-data-updated' && e.data.data) {
+        applyLiveSyncPayload({ data: e.data.data });
+      }
+      if (e.data.type === 'apply-theme' && e.data.theme) {
+        applyLiveSyncPayload({ theme: e.data.theme, settings: e.data.settings });
+      }
+      if (e.data.type === 'settings-updated' && e.data.settings) {
+        applyLiveSyncPayload({ settings: e.data.settings });
+      }
+    });
+
+    // Fallback poller for same-origin tabs or environments where storage events don't fire
     setInterval(() => {
-      const newData = store.getPublishedData();
+      const newData = sanitizeData(store.getPublishedData ? store.getPublishedData() : data);
+      const newSettings = store.getSettings ? store.getSettings() : settings;
+      let changed = false;
       if (JSON.stringify(newData) !== JSON.stringify(data)) {
         data = newData;
+        changed = true;
+      }
+      if (JSON.stringify(newSettings) !== JSON.stringify(settings)) {
+        settings = newSettings;
+        applySettings();
+        changed = true;
+      }
+      if (changed) {
         renderAll();
         refreshIcons();
       }
-    }, 3000);
+    }, 2500);
   }
 
   /* ── Utilities ────────────────────────────────────────────── */

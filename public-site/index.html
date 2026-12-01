@@ -6,12 +6,12 @@
   <title>MAGENDRAPRAKASH S | AI Founder & Builder</title>
   <meta name="description" content="Portfolio of MAGENDRAPRAKASH S - AI Founder, Full Stack Developer, and Founder of Zonerox.tech.">
   <meta name="keywords" content="AI Founder, Full Stack Developer, Zonerox.tech, Portfolio">
-  
+
   <!-- Open Graph -->
   <meta property="og:title" content="MAGENDRAPRAKASH S | AI Founder & Builder">
   <meta property="og:description" content="AI Founder, Full Stack Developer, and Founder of Zonerox.tech">
   <meta property="og:type" content="website">
-  
+
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="MAGENDRAPRAKASH S | AI Founder & Builder">
@@ -33,25 +33,120 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@0.263.0/dist/umd/lucide.js"></script>
-  
+
   <link rel="stylesheet" href="styles.css">
+  <script>
+    (function() {
+      try {
+        function isLightColor(color) {
+          if (!color || typeof color !== 'string') return false;
+          var hex = color.trim().replace('#', '');
+          if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+          if (hex.length === 6) {
+            var r = parseInt(hex.substring(0, 2), 16), g = parseInt(hex.substring(2, 4), 16), b = parseInt(hex.substring(4, 6), 16);
+            return ((r * 299) + (g * 587) + (b * 114)) / 1000 >= 128;
+          }
+          if (color.indexOf('rgb') === 0) {
+            var m = color.match(/\d+/g);
+            if (m && m.length >= 3) {
+              return ((parseInt(m[0]) * 299) + (parseInt(m[1]) * 587) + (parseInt(m[2]) * 114)) / 1000 >= 128;
+            }
+          }
+          return false;
+        }
+
+        var savedMode = localStorage.getItem('portfolio-theme');
+        var s = localStorage.getItem('portfolio_settings');
+        var activeTheme = null;
+        var themeId = null;
+        var designVersion = null;
+        if (s) {
+          try {
+            var p = JSON.parse(s);
+            designVersion = p.designVersion;
+            if (designVersion === '2.0-blaze-editorial') {
+              activeTheme = p.activeTheme;
+              themeId = p.theme;
+            }
+          } catch(e) {}
+        }
+
+        var isThemeNativeLight = false;
+        if (activeTheme) {
+          var id = (activeTheme.id || '').toLowerCase();
+          var colors = activeTheme.colors || activeTheme.tokens || {};
+          if (activeTheme.mode === 'light' || id.indexOf('light') !== -1 || id.indexOf('white') !== -1 || isLightColor(colors.pageBg)) {
+            isThemeNativeLight = true;
+          }
+        } else if (themeId) {
+          var tid = themeId.toLowerCase();
+          if (tid.indexOf('light') !== -1 || tid.indexOf('white') !== -1) {
+            isThemeNativeLight = true;
+          }
+        }
+
+        var mode = (savedMode === 'light' || savedMode === 'dark') ? savedMode : (isThemeNativeLight ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', mode);
+        var isCurrentLight = (mode === 'light');
+
+        if (activeTheme && (activeTheme.colors || activeTheme.tokens)) {
+          var c = activeTheme.colors || activeTheme.tokens;
+          var a = activeTheme.advanced || {};
+          var rawCard = (c.cardBg || '').trim();
+          var darkCardBg = 'rgba(20, 20, 22, 0.92)';
+          if (rawCard && !rawCard.includes('255, 255, 255') && !rawCard.includes('255,255,255') && !rawCard.toLowerCase().startsWith('#fff')) {
+            darkCardBg = rawCard;
+          }
+          var darkPrimary = c.accentPrimary || '#ff5500';
+          var darkSecondary = c.accentSecondary || '#ff7a33';
+          var lightAccent = isThemeNativeLight ? (c.accentPrimary || '#ea4800') : darkPrimary;
+          var lightSecondary = isThemeNativeLight ? (c.accentSecondary || '#d9480f') : darkSecondary;
+          var whitePageBg = isThemeNativeLight ? (c.pageBg || '#f6f5f3') : '#f6f5f3';
+          var whiteSecBg = isThemeNativeLight ? (c.secondaryBg || '#eceae6') : '#eceae6';
+          var heroGrad = c.heroGradient || ('radial-gradient(ellipse 95% 85% at 32% 18%, ' + darkPrimary + ' 0%, ' + darkSecondary + ' 32%, #4a1008 72%, ' + (c.pageBg || '#0a0a0a') + ' 100%)');
+
+          var styleEl = document.createElement('style');
+          styleEl.id = 'portfolio-theme-variables';
+          styleEl.textContent = ':root {' +
+            '--bg-primary:' + (isCurrentLight ? whitePageBg : (c.pageBg || '#0a0a0a')) + ';' +
+            '--page-bg:' + (isCurrentLight ? whitePageBg : (c.pageBg || '#0a0a0a')) + ';' +
+            '--bg-secondary:' + (isCurrentLight ? whiteSecBg : (c.secondaryBg || '#141416')) + ';' +
+            '--bg-tertiary:' + (isCurrentLight ? '#e4e4e7' : darkCardBg) + ';' +
+            '--card-bg:' + (isCurrentLight ? 'rgba(255, 255, 255, 0.94)' : darkCardBg) + ';' +
+            '--surface-card:' + (isCurrentLight ? 'rgba(255, 255, 255, 0.94)' : darkCardBg) + ';' +
+            '--glass-bg:' + (isCurrentLight ? 'rgba(255, 255, 255, 0.94)' : darkCardBg) + ';' +
+            '--glass-border:' + (isCurrentLight ? 'rgba(10, 10, 10, 0.09)' : (c.borderColor || 'rgba(255, 255, 255, 0.09)')) + ';' +
+            '--accent-primary:' + (isCurrentLight ? lightAccent : darkPrimary) + ';' +
+            '--accent-secondary:' + (isCurrentLight ? lightSecondary : darkSecondary) + ';' +
+            '--accent-gradient:' + (isCurrentLight ? ('linear-gradient(135deg, ' + lightAccent + ' 0%, ' + lightSecondary + ' 100%)') : (c.gradientPrimary || 'linear-gradient(135deg, ' + darkPrimary + ' 0%, ' + darkSecondary + ' 100%)')) + ';' +
+            '--hero-gradient:' + heroGrad + ';' +
+            '--text-primary:' + (isCurrentLight ? '#0a0a0a' : '#ffffff') + ';' +
+            '--text-secondary:' + (isCurrentLight ? '#27272a' : '#e4e4e7') + ';' +
+            '--text-muted:' + (isCurrentLight ? '#52525b' : '#a1a1aa') + ';' +
+            '--border-radius:' + (a.borderRadius || 24) + 'px;' +
+            (a.fontFamily ? '--font-primary:\'' + a.fontFamily + '\',\'Inter\',sans-serif;' : '') +
+          '}';
+          document.head.appendChild(styleEl);
+        }
+      } catch(e) {}
+    })();
+  </script>
 </head>
 <body>
-  <!-- Particle Canvas Background -->
+  <!-- Ambient Glow & Subtle Canvas Layer -->
+  <div class="ambient-glow-layer" id="ambientGlowLayer"></div>
   <canvas id="particleCanvas"></canvas>
-  
-  <!-- Mouse Glow Effect -->
   <div id="mouseGlow"></div>
 
   <!-- ═══════ NAVBAR ═══════ -->
   <nav class="navbar" id="navbar">
     <div class="nav-container">
-      <a href="#home" class="nav-logo">
-        <span class="logo-accent">M</span>AGENDRA<span class="logo-dot">.</span>
+      <a href="#home" class="nav-logo" id="brandWordmark">
+        <span id="brandLogoText">MAGENDRA</span><span class="logo-dot">.</span>
       </a>
       <ul class="nav-links" id="navLinks">
         <li><a href="#home" class="nav-link active" data-section="home">Home</a></li>
@@ -59,16 +154,43 @@
         <li><a href="#skills" class="nav-link" data-section="skills">Skills</a></li>
         <li><a href="#projects" class="nav-link" data-section="projects">Projects</a></li>
         <li><a href="#experience" class="nav-link" data-section="experience">Experience</a></li>
-        <li><a href="#certificates" class="nav-link" data-section="certificates">Certificates</a></li>
-        <li><a href="#achievements" class="nav-link" data-section="achievements">Achievements</a></li>
+        <li><a href="#certificates" class="nav-link" data-section="certificates">Credentials</a></li>
         <li><a href="#contact" class="nav-link" data-section="contact">Contact</a></li>
+        <li class="mobile-nav-theme-item">
+          <span class="mobile-nav-theme-title">
+            <i data-lucide="palette" style="width:16px;height:16px;"></i>Appearance
+          </span>
+          <div class="theme-switch-pill mobile-drawer-pill" role="group" aria-label="Mobile Theme Switcher">
+            <button type="button" class="theme-pill-btn active" data-theme-mode="dark" aria-label="Dark Theme">
+              <i data-lucide="moon" class="pill-icon"></i>
+              <span class="pill-label">Dark</span>
+            </button>
+            <button type="button" class="theme-pill-btn" data-theme-mode="light" aria-label="White Theme">
+              <i data-lucide="sun" class="pill-icon"></i>
+              <span class="pill-label">Light</span>
+            </button>
+          </div>
+        </li>
       </ul>
       <div class="nav-actions">
-        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+        <div class="theme-switch-pill nav-theme-pill" id="navThemeSwitch" role="group" aria-label="Theme mode switcher">
+          <button type="button" class="theme-pill-btn active" data-theme-mode="dark" aria-label="Dark Theme" title="Dark Mode">
+            <i data-lucide="moon" class="pill-icon"></i>
+            <span class="pill-label">Dark</span>
+          </button>
+          <button type="button" class="theme-pill-btn" data-theme-mode="light" aria-label="Light Theme" title="Light Mode">
+            <i data-lucide="sun" class="pill-icon"></i>
+            <span class="pill-label">Light</span>
+          </button>
+        </div>
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" style="display:none;">
           <i data-lucide="moon" class="theme-icon-dark"></i>
           <i data-lucide="sun" class="theme-icon-light"></i>
         </button>
-        <a href="#contact" class="nav-cta">Let's Talk</a>
+        <a href="#contact" class="pill-cta pill-cta-white nav-cta" id="navCtaBtn">
+          <span class="pill-cta-label">Get in touch</span>
+          <span class="pill-cta-circle"><i data-lucide="arrow-right"></i></span>
+        </a>
         <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
           <span></span><span></span><span></span>
         </button>
@@ -76,133 +198,143 @@
     </div>
   </nav>
 
+  <!-- ═══════ TOP EDITORIAL HERO & TRUSTED STACK ═══════ -->
+  <div class="editorial-hero-wrapper">
+    <section class="hero" id="home">
+      <!-- Atmospheric Vignette + Portrait Layer -->
+      <div class="hero-vignette"></div>
+      <div class="hero-portrait-layer" id="heroProfileImg">
+        <img src="assets/hero-silhouette.svg" alt="Editorial Portrait" class="hero-portrait-img is-silhouette">
+      </div>
+
+      <div class="hero-content">
+        <!-- Main Asymmetrical Editorial Split -->
+        <div class="hero-editorial-grid">
+          <div class="hero-left">
+            <p class="hero-greeting" id="heroGreeting">Hey, I'm a</p>
+            <h1 class="hero-title" id="heroTitle">AI Founder &amp; Builder</h1>
+            <div class="hero-identity-row">
+              <span class="hero-name-inline" id="heroName">MAGENDRAPRAKASH S</span>
+              <span class="hero-identity-sep">·</span>
+              <span class="hero-company-inline"><span id="heroCompany">Zonerox.tech</span></span>
+            </div>
+            <div class="typing-wrapper">
+              <span class="typing-prefix">Specializing in </span>
+              <span class="typing-text" id="typingText"></span>
+              <span class="typing-cursor">|</span>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <h2 class="hero-tagline" id="heroTagline">Great tech should feel invisible.</h2>
+            <p class="hero-subtext" id="heroSubtext">From architecture to AI agents, I build intelligent products that connect and scale.</p>
+            <div class="hero-buttons">
+              <a href="#projects" class="hero-text-link">
+                <span>View Projects</span>
+                <i data-lucide="arrow-up-right" style="width:15px;height:15px;"></i>
+              </a>
+              <a href="#resume" class="hero-text-link" id="downloadResumeBtn">
+                <span>Resume</span>
+                <i data-lucide="file-text" style="width:15px;height:15px;"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom #01–#04 Numbered Capabilities Strip -->
+        <div class="hero-pillars" id="heroPillars">
+          <div class="hero-pillar-item">
+            <span class="pillar-num">#01</span>
+            <span class="pillar-label">Autonomous AI</span>
+          </div>
+          <div class="hero-pillar-item">
+            <span class="pillar-num">#02</span>
+            <span class="pillar-label">Full-Stack Systems</span>
+          </div>
+          <div class="hero-pillar-item">
+            <span class="pillar-num">#03</span>
+            <span class="pillar-label">Agentic Workflows</span>
+          </div>
+          <div class="hero-pillar-item">
+            <span class="pillar-num">#04</span>
+            <span class="pillar-label">Scalable Cloud</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════ TRUSTED BY / VENTURES & STACK STRIP ═══════ -->
+    <div class="trusted-band" id="trustedBand">
+      <div class="trusted-band-inner">
+        <p class="trusted-label" id="trustedLabel">Trusted by Brands I've Helped Shape</p>
+        <div class="trusted-logos" id="trustedBrandsList">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ═══════ STATUS BADGE ═══════ -->
   <div class="status-badge" id="statusBadge">
     <span class="status-dot"></span>
     <span class="status-text">Available for Projects</span>
   </div>
 
-  <!-- ═══════ HERO ═══════ -->
-  <section class="hero" id="home">
-    <div class="hero-content">
-      <!-- Floating Glass Cards -->
-      <div class="hero-floating-cards">
-        <div class="floating-card fc-1">
-          <i data-lucide="brain" class="fc-icon"></i>
-          <span>AI Founder</span>
+  <!-- ═══════ BEHIND THE DESIGNS / ABOUT & SHOWCASE ═══════ -->
+  <section class="section about-section" id="about">
+    <div class="container">
+      <div class="about-editorial-header reveal">
+        <div class="about-ed-left">
+          <span class="ed-eyebrow" id="aboutSectionTag">Behind the Designs</span>
+          <h2 class="ed-headline" id="aboutHeadline">Shaping Experiences That Make Life Simpler</h2>
         </div>
-        <div class="floating-card fc-2">
-          <i data-lucide="code-2" class="fc-icon"></i>
-          <span>Developer</span>
-        </div>
-        <div class="floating-card fc-3">
-          <i data-lucide="lightbulb" class="fc-icon"></i>
-          <span>Innovation</span>
-        </div>
-        <div class="floating-card fc-4">
-          <i data-lucide="rocket" class="fc-icon"></i>
-          <span>Projects</span>
-        </div>
-      </div>
-
-      <!-- Profile Image -->
-      <div class="hero-profile">
-        <div class="profile-glow-ring"></div>
-        <div class="profile-image-wrapper">
-          <div class="profile-placeholder" id="heroProfileImg">
-            <i data-lucide="user" class="profile-placeholder-icon"></i>
+        <div class="about-ed-right">
+          <p class="about-ed-intro" id="aboutIntro">I am a dedicated Computer Science Engineering student with a passion for Artificial Intelligence and innovative technology solutions.</p>
+          <div class="about-ed-cta-row">
+            <span class="about-ed-subcta" id="aboutCtaSubtext">Let's Build Something Meaningful Together</span>
+            <a href="#contact" class="pill-cta pill-cta-orange" id="aboutCtaBtn">
+              <span class="pill-cta-label">Get in touch</span>
+              <span class="pill-cta-circle"><i data-lucide="arrow-right"></i></span>
+            </a>
           </div>
         </div>
-        <div class="profile-orbits">
-          <div class="orbit orbit-1"></div>
-          <div class="orbit orbit-2"></div>
-          <div class="orbit orbit-3"></div>
-        </div>
       </div>
 
-      <!-- Hero Text -->
-      <div class="hero-text">
-        <p class="hero-greeting">Hello, I'm</p>
-        <h1 class="hero-name" id="heroName">MAGENDRAPRAKASH S</h1>
-        <h2 class="hero-title" id="heroTitle">AI Founder & Builder</h2>
-        <p class="hero-company">
-          <i data-lucide="building-2" class="inline-icon"></i>
-          Founder of <span class="accent-text" id="heroCompany">Zonerox.tech</span>
-        </p>
-        <div class="typing-wrapper">
-          <span class="typing-prefix">I'm a </span>
-          <span class="typing-text" id="typingText"></span>
-          <span class="typing-cursor">|</span>
-        </div>
+      <!-- 3-Column Rounded Showcase Strip -->
+      <div class="showcase-trio" id="showcaseTrio">
+        <!-- Populated by JS from top 3 featured projects or custom showcase images -->
       </div>
 
-      <!-- Hero Buttons -->
-      <div class="hero-buttons">
-        <a href="#projects" class="btn btn-primary">
-          <i data-lucide="folder-open" class="btn-icon"></i>
-          View Projects
-        </a>
-        <a href="#" class="btn btn-secondary" id="downloadResumeBtn">
-          <i data-lucide="download" class="btn-icon"></i>
-          Download Resume
-        </a>
-        <a href="#contact" class="btn btn-outline">
-          <i data-lucide="mail" class="btn-icon"></i>
-          Contact Me
-        </a>
-      </div>
-
-      <!-- Scroll Indicator -->
-      <div class="scroll-indicator">
-        <div class="scroll-mouse">
-          <div class="scroll-wheel"></div>
-        </div>
-        <span>Scroll Down</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════ ABOUT ═══════ -->
-  <section class="section" id="about">
-    <div class="container">
-      <div class="section-header">
-        <span class="section-tag">About Me</span>
-        <h2 class="section-title">Who I Am</h2>
-        <div class="section-line"></div>
-      </div>
-      
+      <!-- Editorial Stats & About Core Details -->
       <div class="about-grid">
         <div class="about-content glass-card" id="aboutContent">
-          <div class="about-intro">
-            <p id="aboutIntro">I am a dedicated Computer Science Engineering student with a passion for Artificial Intelligence...</p>
-          </div>
           <div class="about-details">
             <div class="about-detail-item">
-              <i data-lucide="graduation-cap" class="detail-icon"></i>
+              <i data-lucide="cpu" class="detail-icon"></i>
               <div>
-                <span class="detail-label">Education</span>
-                <span class="detail-value" id="aboutEducation">B.E. Computer Science and Engineering</span>
+                <span class="detail-label">Specialization</span>
+                <span class="detail-value" id="aboutSpecialization">Autonomous AI &amp; Full-Stack Systems</span>
               </div>
             </div>
             <div class="about-detail-item">
               <i data-lucide="briefcase" class="detail-icon"></i>
               <div>
-                <span class="detail-label">Experience</span>
-                <span class="detail-value" id="aboutExperience">Founder & CEO at Zonerox.tech</span>
+                <span class="detail-label">Leadership</span>
+                <span class="detail-value" id="aboutExperience">Founder &amp; CEO at Zonerox.tech</span>
               </div>
             </div>
             <div class="about-detail-item">
-              <i data-lucide="heart" class="detail-icon"></i>
+              <i data-lucide="code-2" class="detail-icon"></i>
               <div>
-                <span class="detail-label">Interests</span>
-                <span class="detail-value" id="aboutInterests">AI, ML, Web Dev, Startups</span>
+                <span class="detail-label">Core Tech</span>
+                <span class="detail-value" id="aboutInterests">PyTorch, Next.js, FastAPI, Cloud Agents</span>
               </div>
             </div>
             <div class="about-detail-item">
               <i data-lucide="target" class="detail-icon"></i>
               <div>
-                <span class="detail-label">Career Goal</span>
-                <span class="detail-value" id="aboutGoal">Build AI products impacting millions</span>
+                <span class="detail-label">Mission</span>
+                <span class="detail-value" id="aboutGoal">Engineering impactful intelligent platforms</span>
               </div>
             </div>
           </div>
@@ -218,19 +350,19 @@
   <!-- ═══════ SKILLS ═══════ -->
   <section class="section" id="skills">
     <div class="container">
-      <div class="section-header">
-        <span class="section-tag">My Skills</span>
-        <h2 class="section-title">Technologies & Tools</h2>
-        <div class="section-line"></div>
-      </div>
-
-      <div class="skills-filter" id="skillsFilter">
-        <button class="filter-btn active" data-filter="all">All</button>
-        <button class="filter-btn" data-filter="Programming">Programming</button>
-        <button class="filter-btn" data-filter="Web Development">Web Dev</button>
-        <button class="filter-btn" data-filter="Database">Database</button>
-        <button class="filter-btn" data-filter="AI / Data">AI / Data</button>
-        <button class="filter-btn" data-filter="Tools">Tools</button>
+      <div class="section-header-editorial">
+        <div class="section-header-text">
+          <span class="section-tag">Capabilities</span>
+          <h2 class="section-title">Technologies &amp; Tools</h2>
+        </div>
+        <div class="skills-filter" id="skillsFilter">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="Programming">Programming</button>
+          <button class="filter-btn" data-filter="Web Development">Web Dev</button>
+          <button class="filter-btn" data-filter="Database">Database</button>
+          <button class="filter-btn" data-filter="AI / Data">AI / Data</button>
+          <button class="filter-btn" data-filter="Tools">Tools</button>
+        </div>
       </div>
 
       <div class="skills-grid" id="skillsGrid">
@@ -242,18 +374,18 @@
   <!-- ═══════ PROJECTS ═══════ -->
   <section class="section" id="projects">
     <div class="container">
-      <div class="section-header">
-        <span class="section-tag">My Work</span>
-        <h2 class="section-title">Featured Projects</h2>
-        <div class="section-line"></div>
-      </div>
-
-      <div class="projects-filter" id="projectsFilter">
-        <button class="filter-btn active" data-filter="all">All</button>
-        <button class="filter-btn" data-filter="Web">Web</button>
-        <button class="filter-btn" data-filter="AI">AI</button>
-        <button class="filter-btn" data-filter="Mobile">Mobile</button>
-        <button class="filter-btn" data-filter="Software">Software</button>
+      <div class="section-header-editorial">
+        <div class="section-header-text">
+          <span class="section-tag">Selected Work</span>
+          <h2 class="section-title">Featured Projects</h2>
+        </div>
+        <div class="projects-filter" id="projectsFilter">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="Web">Web</button>
+          <button class="filter-btn" data-filter="AI">AI</button>
+          <button class="filter-btn" data-filter="Mobile">Mobile</button>
+          <button class="filter-btn" data-filter="Software">Software</button>
+        </div>
       </div>
 
       <div class="projects-grid" id="projectsGrid">
@@ -266,9 +398,8 @@
   <section class="section" id="experience">
     <div class="container">
       <div class="section-header">
-        <span class="section-tag">My Journey</span>
-        <h2 class="section-title">Experience & Education</h2>
-        <div class="section-line"></div>
+        <span class="section-tag">Journey</span>
+        <h2 class="section-title">Experience &amp; Education</h2>
       </div>
 
       <div class="timeline-grid">
@@ -298,7 +429,6 @@
       <div class="section-header">
         <span class="section-tag">Credentials</span>
         <h2 class="section-title">Certificates</h2>
-        <div class="section-line"></div>
       </div>
       <div class="certificates-grid" id="certificatesGrid">
         <!-- Populated by JS -->
@@ -312,7 +442,6 @@
       <div class="section-header">
         <span class="section-tag">Milestones</span>
         <h2 class="section-title">Achievements</h2>
-        <div class="section-line"></div>
       </div>
       <div class="achievements-grid" id="achievementsGrid">
         <!-- Populated by JS -->
@@ -323,23 +452,19 @@
   <!-- ═══════ RESUME ═══════ -->
   <section class="section" id="resume">
     <div class="container">
-      <div class="section-header">
-        <span class="section-tag">Resume</span>
-        <h2 class="section-title">My Resume</h2>
-        <div class="section-line"></div>
-      </div>
       <div class="resume-card glass-card">
-        <div class="resume-icon">
-          <i data-lucide="file-text"></i>
+        <div class="resume-card-left">
+          <span class="section-tag" style="margin-bottom:10px;">Curriculum Vitae</span>
+          <h3>Professional Resume</h3>
+          <p>Download or inspect my complete resume, leadership timeline, technical stack, and published credentials.</p>
         </div>
-        <h3>Professional Resume</h3>
-        <p>Download or view my latest resume to learn more about my qualifications and experience.</p>
         <div class="resume-buttons">
-          <a href="#" class="btn btn-primary" id="viewResumeBtn">
-            <i data-lucide="eye" class="btn-icon"></i> View Resume
+          <a href="#" class="pill-cta pill-cta-orange" id="viewResumeBtn">
+            <span class="pill-cta-label">View Resume</span>
+            <span class="pill-cta-circle"><i data-lucide="eye"></i></span>
           </a>
           <a href="#" class="btn btn-secondary" id="downloadResumeBtnAlt">
-            <i data-lucide="download" class="btn-icon"></i> Download Resume
+            <i data-lucide="download" class="btn-icon"></i> Download PDF
           </a>
         </div>
       </div>
@@ -351,15 +476,14 @@
     <div class="container">
       <div class="section-header">
         <span class="section-tag">Get in Touch</span>
-        <h2 class="section-title">Contact Me</h2>
-        <div class="section-line"></div>
+        <h2 class="section-title">Let's Build Something Meaningful</h2>
       </div>
 
       <div class="contact-grid">
         <div class="contact-info glass-card">
-          <h3>Let's Work Together</h3>
-          <p>Feel free to reach out for collaborations, projects, or just a friendly hello!</p>
-          
+          <h3>Start a Conversation</h3>
+          <p>Feel free to reach out for collaborations, AI systems, product builds, or leadership inquiries.</p>
+
           <div class="contact-details">
             <div class="contact-item">
               <i data-lucide="mail" class="contact-icon"></i>
@@ -397,9 +521,9 @@
             <label for="contactMessage">Message</label>
             <textarea id="contactMessage" placeholder="Write your message here..." rows="5" required></textarea>
           </div>
-          <button type="submit" class="btn btn-primary btn-full" id="contactSubmitBtn">
-            <i data-lucide="send" class="btn-icon"></i>
-            <span id="contactSubmitBtnText">Send Message to My Email</span>
+          <button type="submit" class="pill-cta pill-cta-orange btn-full" id="contactSubmitBtn">
+            <span class="pill-cta-label" id="contactSubmitBtnText">Send Message to My Email</span>
+            <span class="pill-cta-circle"><i data-lucide="arrow-right"></i></span>
           </button>
           <div class="email-divider">or</div>
           <a href="mailto:contact@zonerox.tech" id="directEmailBtn" class="btn btn-secondary btn-full">
@@ -420,15 +544,15 @@
     <div class="container">
       <div class="footer-content">
         <div class="footer-brand">
-          <span class="footer-logo"><span class="logo-accent">M</span>AGENDRA<span class="logo-dot">.</span></span>
-          <p class="footer-desc">AI Founder & Builder — Creating intelligent solutions for the future.</p>
+          <span class="footer-logo" id="footerBrandLogo">MAGENDRA<span class="logo-dot">.</span></span>
+          <p class="footer-desc">AI Founder &amp; Builder — Creating intelligent systems with clarity and precision.</p>
         </div>
         <div class="footer-social" id="footerSocial">
           <!-- Populated by JS -->
         </div>
       </div>
       <div class="footer-bottom">
-        <p>&copy; <span id="footerYear">2026</span> MAGENDRAPRAKASH S. All rights reserved.</p>
+        <p>&copy; <span id="footerYear">2026</span> <span id="footerNameCopy">MAGENDRAPRAKASH S</span>. All rights reserved.</p>
         <button class="back-to-top" id="backToTop" aria-label="Back to top">
           <i data-lucide="arrow-up"></i>
         </button>
@@ -442,9 +566,7 @@
       <button class="modal-close" id="certModalClose" aria-label="Close modal">
         <i data-lucide="x"></i>
       </button>
-      <div class="modal-body" id="certModalBody">
-        <!-- Populated by JS -->
-      </div>
+      <div class="modal-body" id="certModalBody"></div>
     </div>
   </div>
 
@@ -454,16 +576,42 @@
       <button class="modal-close" id="resumeModalClose" aria-label="Close resume preview">
         <i data-lucide="x"></i>
       </button>
-      <div class="modal-body" id="resumeModalBody">
-        <!-- Populated by JS -->
-      </div>
+      <div class="modal-body" id="resumeModalBody"></div>
     </div>
   </div>
 
-  <!-- ═══════ TOAST CONTAINER ═══════ -->
+  <!-- ═══════ PROJECT DETAIL MODAL ═══════ -->
+  <div class="modal-overlay" id="projectDetailModal">
+    <div class="modal glass-card project-modal-dialog" style="max-width:850px;width:95%;">
+      <button class="modal-close" id="projectDetailModalClose" aria-label="Close project details">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="modal-body" id="projectDetailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Floating Mobile Theme Switcher Dock -->
+  <aside class="mobile-quick-theme" id="mobileQuickTheme" aria-label="Quick Theme Switcher">
+    <div class="mobile-quick-pill" role="group" aria-label="Mobile Quick Theme Switcher">
+      <button type="button" class="mobile-quick-btn active" data-theme-mode="dark" aria-label="Dark Theme">
+        <i data-lucide="moon" class="mq-icon"></i>
+        <span>Dark</span>
+      </button>
+      <div class="mq-divider"></div>
+      <button type="button" class="mobile-quick-btn" data-theme-mode="light" aria-label="Light Theme">
+        <i data-lucide="sun" class="mq-icon"></i>
+        <span>Light</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Scripts -->
+  <script src="../shared/supabase-config.js"></script>
+  <script src="../shared/theme-system.js"></script>
+  <script src="../shared/media-manager.js"></script>
   <script src="../shared/data-store.js"></script>
   <script src="../shared/supabase-data.js"></script>
   <script src="particles.js"></script>
